@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صوت الكويت: جمع اللهجة وتفريغها</title>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1418);--ink:light-dark(#14212b,#e8eef2);--mut:light-dark(#5b6b76,#9fb0bb);--sea:light-dark(#0a3d62,#0f4c78);--sand:light-dark(#f3ece0,#1a2328);--line:light-dark(#dfd6c6,#2b3840);--red:#ce1126;--green:#007a3d;--card:light-dark(#fff,#121c21)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Reem Kufi",sans-serif;line-height:1.1;margin:0}h2{font-size:22px;margin-bottom:8px}
+header{background:var(--sea);color:#fff;padding:22px 16px;border-bottom:6px solid var(--green)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:end}
+h1{font-size:clamp(30px,5vw,44px)}header p{margin:4px 0 0;opacity:.85}
+.stats{display:flex;gap:22px}.stats b{font:700 32px/1 "Reem Kufi";display:block}.stats span{font-size:13px;opacity:.85}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:14px 0}
+nav button[aria-pressed=true]{background:var(--sea);color:#fff;border-color:var(--sea)}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.5;cursor:default}button.pri{background:var(--sea);border-color:var(--sea);color:#fff}button.warn{color:var(--red)}
+input,textarea,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;min-height:44px}
+textarea{min-height:80px;resize:vertical;line-height:1.8}
+:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.stage{background:var(--sand);border-top:4px solid var(--red);padding:24px 18px;border-radius:6px;text-align:center}
+.topic{font:700 clamp(22px,4vw,32px)/1.4 "Reem Kufi";margin:8px 0}
+.rec{width:120px;height:120px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:18px;margin:16px auto 8px;display:grid;place-items:center}
+.rec.on{animation:p 1.2s infinite}@keyframes p{50%{box-shadow:0 0 0 14px #ce112633}}
+@media(prefers-reduced-motion:reduce){.rec.on{animation:none}}
+.meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden;max-width:300px;margin:6px auto}.meter i{display:block;height:100%;width:0;background:var(--green)}
+#timer{font-variant-numeric:tabular-nums;color:var(--mut);font-size:20px}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:36px 16px;text-align:center;background:var(--sand)}
+.drop.over{border-color:var(--green)}
+audio{width:100%}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.panel{padding:4px 0 28px}
+.item{border:1px solid var(--line);border-inline-start:4px solid var(--sea);border-radius:6px;padding:12px 14px;margin-bottom:12px;display:grid;gap:8px}
+.item.rv{border-inline-start-color:var(--green)}
+.ft{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;color:var(--mut)}
+.badge{padding:2px 10px;border-radius:99px;background:var(--sand);color:var(--ink);font-size:13px}
+.badge.ok{background:var(--green);color:#fff}.badge.busy{background:var(--sea);color:#fff}
+.note{color:var(--mut);font-size:14px}
+.box{background:var(--sand);padding:14px;border-radius:6px;margin-bottom:14px}
+#mstat{font-size:14px}.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--sea);width:0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.tools input{flex:1 1 200px}.tools select{flex:0 1 180px}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px}.chk input{width:22px;min-height:22px}
+dialog{border:0;border-radius:10px;padding:20px;background:var(--card);color:var(--ink);max-width:min(92vw,520px)}dialog::backdrop{background:#0008}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div><h1>صوت الكويت</h1><p>سجّلي أو ارفعي كلاماً باللهجة الكويتية، ويتفرّغ إلى نص تلقائياً.</p></div>
+ <div class="stats"><div><b id="nRec">0</b><span>مقطع</span></div><div><b id="nMin">0</b><span>دقيقة صوت</span></div><div><b id="nRev">0</b><span>نص مراجَع</span></div></div>
+</div></header>
+
+<div class="wrap">
+<nav><button data-tab="rec" aria-pressed="true">تسجيل</button><button data-tab="up" aria-pressed="false">رفع ملفات</button><button data-tab="lib" aria-pressed="false">المقاطع والنصوص</button><button data-tab="set" aria-pressed="false">الإعدادات</button></nav>
+
+<div class="box" id="mbox"><div id="mstat">محرك التفريغ لم يُحمّل بعد. سيُحمّل تلقائياً عند أول مقطع (مرة واحدة فقط).</div><div class="bar" hidden id="mbar"><i id="mbi"></i></div></div>
+
+<section class="panel" id="p-rec">
+ <div class="stage">
+  <div class="note">موضوع مقترح للكلام (اختياري)</div>
+  <div class="topic" id="topic"></div>
+  <button id="nextT" style="min-height:36px;font-size:14px">موضوع آخر</button>
+  <button class="rec" id="recBtn" aria-label="ابدأ التسجيل">ابدأ</button>
+  <div class="meter"><i id="lvl"></i></div>
+  <div id="timer">0:00</div>
+  <p class="note" id="rst" role="status">تكلمي بشكل طبيعي. عند الإيقاف يُحفظ المقطع ويبدأ تفريغه.</p>
+ </div>
+</section>
+
+<section class="panel" id="p-up" hidden>
+ <label class="drop" id="drop" for="files"><b>اسحبي ملفات صوتية أو فيديو هنا</b><br><span class="note">أو اضغطي للاختيار. مثل تسجيلات واتساب، البودكاست، المقابلات، الرسائل الصوتية.</span></label>
+ <input type="file" id="files" accept="audio/*,video/*,.opus,.ogg,.m4a,.mp3,.wav,.aac,.amr" multiple hidden>
+ <p class="note" id="ust" role="status"></p>
+</section>
+
+<section class="panel" id="p-lib" hidden>
+ <div class="box"><h2>تصدير البيانات</h2>
+  <p class="note">ملف ZIP يحتوي كل المقاطع الصوتية، وملف metadata.csv وmetadata.jsonl يربط كل مقطع بنصه، وملف segments.jsonl بالنص مقسماً حسب التوقيت. البيانات محفوظة في هذا المتصفح فقط، فصدّريها بانتظام كنسخة احتياطية.</p>
+  <div class="acts"><button class="pri" id="zip">تنزيل ZIP</button><button id="impBtn">استيراد ZIP سابق</button><input type="file" id="impZip" accept=".zip" hidden><span class="note" id="zst"></span></div>
+ </div>
+ <div class="tools"><input id="q" type="search" placeholder="ابحثي في النصوص"><select id="fs"><option value="">كل المقاطع</option><option value="todo">تحتاج مراجعة</option><option value="rv">مراجَعة</option><option value="wait">بانتظار التفريغ</option></select></div>
+ <div id="list"></div>
+</section>
+
+<section class="panel" id="p-set" hidden>
+ <h2>محرك التفريغ</h2>
+ <p class="note">يعمل التفريغ داخل جهازك بنموذج Whisper المفتوح، بدون رفع الصوت لأي خادم. يُنزَّل النموذج مرة واحدة ثم يبقى محفوظاً.</p>
+ <label for="model">النموذج</label>
+ <select id="model">
+  <option value="onnx-community/whisper-base">سريع (حوالي 80 ميغا، دقة أقل)</option>
+  <option value="onnx-community/whisper-small" selected>متوازن (حوالي 250 ميغا)</option>
+  <option value="onnx-community/whisper-large-v3-turbo">الأدق (حوالي 800 ميغا، يحتاج جهاز كمبيوتر قوي)</option>
+ </select>
+ <label class="chk"><input type="checkbox" id="auto" checked> تفريغ تلقائي لكل مقطع جديد</label>
+ <h2 style="margin-top:22px">معلومات المتحدث</h2>
+ <p class="note">اختياري، تُحفظ مع كل مقطع جديد لتنويع البيانات.</p>
+ <div class="row">
+  <div><label for="spk">اسم أو رمز المتحدث</label><input id="spk" placeholder="مثال: M01"></div>
+  <div><label for="gender">الجنس</label><select id="gender"><option value="">—</option><option value="female">أنثى</option><option value="male">ذكر</option></select></div>
+  <div><label for="age">العمر</label><select id="age"><option value="">—</option><option>أقل من 18</option><option>18-29</option><option>30-44</option><option>45-59</option><option>60+</option></select></div>
+  <div><label for="area">المنطقة / المحافظة</label><input id="area" placeholder="مثال: الجهراء"></div>
+ </div>
+</section>
+</div>
+
+<dialog id="cf"><h2>حذف المقطع؟</h2><p id="cfP"></p><div class="acts"><button class="pri warn" id="cfOk">نعم، احذف</button><button id="cfNo">إلغاء</button></div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+
+/* storage */
+let idb;
+const openDB=()=>new Promise((res,rej)=>{const r=indexedDB.open('kw-voice2',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const tx=(m,f)=>new Promise((res,rej)=>{const t=idb.transaction('clips',m),r=f(t.objectStore('clips'));t.oncomplete=()=>res(r?.result);t.onerror=()=>rej(t.error)});
+const save=c=>tx('readwrite',o=>o.put(c));
+let clips=[];
+
+/* settings */
+const SET=['model','auto','spk','gender','age','area'];
+const getSet=()=>Object.fromEntries(SET.map(i=>[i,$(i).type==='checkbox'?$(i).checked:$(i).value.trim()]));
+try{const s=JSON.parse(localStorage.getItem('kw-set')||'{}');SET.forEach(i=>{if(i in s)$(i).type==='checkbox'?$(i).checked=s[i]:$(i).value=s[i]})}catch(e){}
+SET.forEach(i=>$(i).addEventListener('change',()=>{try{localStorage.setItem('kw-set',JSON.stringify(getSet()))}catch(e){}if(i==='model'){worker?.terminate();worker=null;ready=false;mstat('سيُحمّل النموذج الجديد عند التفريغ القادم.')}}));
+
+/* topics */
+const TOPICS=['احكي عن يومك من الصبح لين الحين','وصفي أكلة كويتية تحبينها وطريقة طبخها','احكي ذكرى من أيام المدرسة','شلون كانت الكويت أيام زمان؟','احكي عن رحلة سافرتيها','وش تسوين بالويكند عادة؟','وصفي بيتكم أو فريجكم','احكي قصة صارت لك في السوق','عطينا نصيحة لواحد جديد بالكويت','احكي عن رمضان والعيد عندكم'];
+let ti=Math.floor(Math.random()*TOPICS.length);const showT=()=>$('topic').textContent=TOPICS[ti%TOPICS.length];showT();$('nextT').onclick=()=>{ti++;showT()};
+
+/* transcription worker */
+const WORKER=`
+import {pipeline,env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js';
+env.allowLocalModels=false;
+let asr=null,cur='';
+self.onmessage=async e=>{
+ const {type,model,audio,id}=e.data;
+ try{
+  if(!asr||cur!==model){
+   const gpu=!!(self.navigator&&navigator.gpu&&await navigator.gpu.requestAdapter().catch(()=>null));
+   asr=await pipeline('automatic-speech-recognition',model,{device:gpu?'webgpu':'wasm',dtype:gpu?{encoder_model:'fp32',decoder_model_merged:'q4'}:'q8',progress_callback:p=>self.postMessage({type:'progress',p})});
+   cur=model;self.postMessage({type:'ready',gpu});
+  }
+  if(type==='run'){
+   const out=await asr(audio,{language:'arabic',task:'transcribe',chunk_length_s:30,stride_length_s:5,return_timestamps:true});
+   self.postMessage({type:'done',id,text:out.text,chunks:(out.chunks||[]).map(c=>({start:c.timestamp[0],end:c.timestamp[1],text:c.text}))});
+  }
+ }catch(err){self.postMessage({type:'error',id,msg:String(err&&err.message||err)})}
+};`;
+let worker=null,ready=false,busy=false,queue=[];
+const mstat=(t,pct)=>{$('mstat').textContent=t;$('mbar').hidden=pct==null;if(pct!=null)$('mbi').style.width=pct+'%'};
+const files={};
+function getWorker(){
+  if(worker)return worker;
+  worker=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})),{type:'module'});
+  worker.onmessage=e=>{const d=e.data;
+    if(d.type==='progress'){const p=d.p;if(p.status==='progress'&&p.file){files[p.file]=[p.loaded||0,p.total||0];const L=Object.values(files).reduce((a,b)=>a+b[0],0),T=Object.values(files).reduce((a,b)=>a+b[1],0);mstat(`جاري تنزيل محرك التفريغ (مرة واحدة فقط): ${(L/1e6).toFixed(0)} من ${(T/1e6).toFixed(0)} ميغا`,T?L/T*100:0)}}
+    else if(d.type==='ready'){ready=true;mstat('محرك التفريغ جاهز'+(d.gpu?' (يستخدم كرت الشاشة)':''))}
+    else if(d.type==='done'){const c=clips.find(x=>x.id===d.id);if(c){c.auto=d.text.trim();if(!c.reviewed)c.text=c.auto;c.segments=d.chunks;c.status='done';save(c)}busy=false;mstat('محرك التفريغ جاهز');renderAll(1);next()}
+    else if(d.type==='error'){const c=clips.find(x=>x.id===d.id);if(c){c.status='error';c.err=d.msg;save(c)}busy=false;mstat('حدث خطأ في التفريغ: '+d.msg);renderAll();next()}
+  };
+  worker.onerror=e=>{busy=false;mstat('تعذر تشغيل محرك التفريغ في هذا المتصفح. جربي Chrome على الكمبيوتر.');};
+  return worker;
+}
+async function decode(blob){
+  const AC=window.AudioContext||window.webkitAudioContext,ac=new AC({sampleRate:16000});
+  const buf=await ac.decodeAudioData(await blob.arrayBuffer());ac.close?.();
+  const n=buf.numberOfChannels,len=buf.length,out=new Float32Array(len);
+  for(let ch=0;ch<n;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)out[i]+=d[i]/n}
+  return {pcm:out,dur:buf.duration};
+}
+function enqueue(id){if(!queue.includes(id))queue.push(id);const c=clips.find(x=>x.id===id);if(c){c.status='wait';save(c)}renderAll();next()}
+async function next(){
+  if(busy||!queue.length)return;const id=queue.shift(),c=clips.find(x=>x.id===id);if(!c)return next();
+  busy=true;c.status='busy';renderAll(1);
+  try{const {pcm}=await decode(c.audio);if(!ready)mstat('جاري تجهيز محرك التفريغ…',0);getWorker().postMessage({type:'run',model:$('model').value,audio:pcm,id},[pcm.buffer])}
+  catch(e){c.status='error';c.err='تعذر قراءة الصوت من الملف';save(c);busy=false;renderAll();next()}
+}
+
+async function addClip(blob,name,source){
+  let dur=0;try{dur=(await decode(blob)).dur}catch(e){}
+  const s=getSet(),c={id:uid(),name:name||'',source,audio:blob,mime:blob.type||'',dur:Math.round(dur*10)/10,created:Date.now(),text:'',auto:'',segments:[],reviewed:false,status:'new',spk:s.spk,gender:s.gender,age:s.age,area:s.area,topic:source==='record'?TOPICS[ti%TOPICS.length]:''};
+  await save(c);clips.push(c);renderAll();if($('auto').checked)enqueue(c.id);return c;
+}
+
+/* recording */
+let mr=null,stream=null,chunks=[],t0=0,tick=null,raf=0,ac=null;
+async function start(){
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){$('rst').textContent='لم يُسمح باستخدام الميكروفون. اسمحي للموقع من إعدادات المتصفح.';return}
+  const mime=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+  mr=new MediaRecorder(stream,mime?{mimeType:mime}:{});chunks=[];
+  mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());cancelAnimationFrame(raf);$('lvl').style.width='0';
+    const b=new Blob(chunks,{type:mr.mimeType||mime||'audio/webm'});if(Date.now()-t0<800){$('rst').textContent='التسجيل قصير جداً';return}
+    await addClip(b,'','record');$('rst').textContent='تم حفظ المقطع'+($('auto').checked?' وبدأ تفريغه. شوفيه في «المقاطع والنصوص».':'.')};
+  mr.start(1000);t0=Date.now();$('recBtn').classList.add('on');$('recBtn').textContent='إيقاف';
+  tick=setInterval(()=>$('timer').textContent=fmt((Date.now()-t0)/1000),250);
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const an=ac.createAnalyser();ac.createMediaStreamSource(stream).connect(an);const d=new Uint8Array(an.fftSize);
+    const loop=()=>{an.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));$('lvl').style.width=Math.min(100,m*1.2)+'%';raf=requestAnimationFrame(loop)};loop()}catch(e){}
+}
+function stop(){if(mr?.state==='recording')mr.stop();clearInterval(tick);$('recBtn').classList.remove('on');$('recBtn').textContent='ابدأ'}
+$('recBtn').onclick=()=>{if(!window.MediaRecorder){$('rst').textContent='هذا المتصفح لا يدعم التسجيل.';return}mr?.state==='recording'?stop():start()};
+
+/* upload */
+async function handleFiles(list){const fs=[...list];let n=0;for(const f of fs){$('ust').textContent=`جاري إضافة ${++n} من ${fs.length}…`;await addClip(f,f.name,'upload')}$('ust').textContent=`تمت إضافة ${fs.length} ملف`+($('auto').checked?' وبدأ تفريغها.':'.')}
+$('files').onchange=e=>{handleFiles(e.target.files);e.target.value=''};
+const dz=$('drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');handleFiles(e.dataTransfer.files)};
+
+/* library */
+const ST={new:['لم يُفرَّغ',''],wait:['بالدور',''],busy:['جاري التفريغ…','busy'],done:['يحتاج مراجعة',''],error:['خطأ','']};
+const urls={};const url=c=>urls[c.id]||(urls[c.id]=URL.createObjectURL(c.audio));
+function stats(){$('nRec').textContent=clips.length;$('nMin').textContent=(clips.reduce((a,c)=>a+(c.dur||0),0)/60).toFixed(1);$('nRev').textContent=clips.filter(c=>c.reviewed).length}
+function renderAll(bg){
+  stats();if($('p-lib').hidden)return;
+  if(bg&&document.activeElement?.dataset?.t)return;
+  const q=$('q').value.trim(),f=$('fs').value;
+  const v=clips.filter(c=>(!q||(c.text||'').includes(q)||(c.name||'').includes(q))&&(!f||(f==='rv'?c.reviewed:f==='todo'?!c.reviewed&&c.status==='done':['new','wait','busy','error'].includes(c.status)))).sort((a,b)=>b.created-a.created);
+  const focus=document.activeElement?.dataset?.t;
+  $('list').innerHTML=v.length?v.map(c=>{const [lbl,cls]=c.reviewed?['مراجَع ✓','ok']:ST[c.status]||ST.new;return `<div class="item${c.reviewed?' rv':''}" data-id="${esc(c.id)}">
+   <div class="ft"><span class="badge ${cls}">${lbl}</span><span>${fmt(c.dur||0)}</span><span>${c.source==='upload'?esc(c.name):'تسجيل'}</span><span>${new Date(c.created).toLocaleString('ar-KW',{dateStyle:'medium',timeStyle:'short'})}</span>${c.spk?`<span>${esc(c.spk)}</span>`:''}</div>
+   <audio controls preload="none" src="${url(c)}"></audio>
+   <textarea data-t="${esc(c.id)}" placeholder="${c.status==='busy'||c.status==='wait'?'جاري التفريغ…':'النص سيظهر هنا، ويمكنك تصحيحه'}" aria-label="النص">${esc(c.text)}</textarea>
+   ${c.status==='error'?`<div class="note" style="color:var(--red)">${esc(c.err)}</div>`:''}
+   <div class="acts" style="margin:0"><label class="chk"><input type="checkbox" data-rv="${esc(c.id)}" ${c.reviewed?'checked':''}> راجعت النص وهو صحيح</label>
+   <button data-tr="${esc(c.id)}" style="min-height:36px" ${c.status==='busy'||c.status==='wait'?'disabled':''}>${c.auto?'إعادة التفريغ':'تفريغ'}</button>
+   <button class="warn" data-del="${esc(c.id)}" style="min-height:36px;margin-inline-start:auto">حذف</button></div></div>`}).join(''):`<p class="note">${clips.length?'لا توجد مقاطع مطابقة.':'لا توجد مقاطع بعد. ابدئي بالتسجيل أو رفع ملفات.'}</p>`;
+  if(focus){const t=$('list').querySelector(`[data-t="${CSS.escape(focus)}"]`);t?.focus();}
+}
+['q','fs'].forEach(i=>$(i).addEventListener('input',renderAll));
+let tmr={};
+$('list').addEventListener('input',e=>{const id=e.target.dataset.t;if(!id)return;const c=clips.find(x=>x.id===id);c.text=e.target.value;clearTimeout(tmr[id]);tmr[id]=setTimeout(()=>save(c),400)});
+let pend=null;
+$('list').addEventListener('click',e=>{
+  const rv=e.target.closest('[data-rv]'),tr=e.target.closest('[data-tr]'),dl=e.target.closest('[data-del]');
+  if(rv){const c=clips.find(x=>x.id===rv.dataset.rv);c.reviewed=rv.checked;save(c);renderAll()}
+  if(tr)enqueue(tr.dataset.tr);
+  if(dl){pend=dl.dataset.del;$('cfP').textContent='سيُحذف المقطع ونصه من هذا المتصفح نهائياً.';$('cf').showModal()}
+});
+$('cfNo').onclick=()=>$('cf').close();
+$('cfOk').onclick=async()=>{$('cf').close();await tx('readwrite',o=>o.delete(pend));clips=clips.filter(c=>c.id!==pend);queue=queue.filter(i=>i!==pend);renderAll()};
+
+/* export / import */
+const ext=(m,n)=>{const e=(n||'').match(/\.(\w{2,4})$/);return e?e[1].toLowerCase():/mp4|m4a|aac/.test(m)?'m4a':/ogg|opus/.test(m)?'ogg':/mpeg|mp3/.test(m)?'mp3':/wav/.test(m)?'wav':'webm'};
+const COLS=['file','transcript','reviewed','auto_transcript','duration_sec','source','original_name','speaker','gender','age','area','created'];
+$('zip').onclick=async()=>{
+  if(!clips.length){$('zst').textContent='لا توجد مقاطع للتصدير';return}
+  $('zst').textContent='جاري التجهيز…';const z=new JSZip(),rows=[],segs=[];
+  for(const c of [...clips].sort((a,b)=>a.created-b.created)){const f=`audio/${c.id}.${ext(c.mime,c.name)}`;z.file(f,c.audio);
+    rows.push({file:f,transcript:c.text||'',reviewed:!!c.reviewed,auto_transcript:c.auto||'',duration_sec:c.dur,source:c.source,original_name:c.name||'',speaker:c.spk||'',gender:c.gender||'',age:c.age||'',area:c.area||'',created:new Date(c.created).toISOString()});
+    (c.segments||[]).forEach(s=>segs.push({file:f,start:s.start,end:s.end,text:(s.text||'').trim()}))}
+  z.file('metadata.csv','\ufeff'+[COLS.join(','),...rows.map(o=>COLS.map(k=>'"'+String(o[k]).replace(/"/g,'""')+'"').join(','))].join('\r\n'));
+  z.file('metadata.jsonl',rows.map(o=>JSON.stringify(o)).join('\n'));
+  z.file('segments.jsonl',segs.map(o=>JSON.stringify(o)).join('\n'));
+  const b=await z.generateAsync({type:'blob'}),d=new Date(),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=`kuwaiti-voice-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.zip`;document.body.append(a);a.click();a.remove();$('zst').textContent='تم التنزيل';
+};
+$('impBtn').onclick=()=>$('impZip').click();
+$('impZip').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('zst').textContent='جاري الاستيراد…';
+  try{const z=await JSZip.loadAsync(f),meta=(await z.file('metadata.jsonl')?.async('string')||'').split('\n').filter(Boolean).map(l=>JSON.parse(l));
+    const sg=(await z.file('segments.jsonl')?.async('string')||'').split('\n').filter(Boolean).map(l=>JSON.parse(l));let n=0;
+    for(const o of meta){const id=o.file.split('/').pop().replace(/\.\w+$/,'');if(clips.some(c=>c.id===id))continue;const zf=z.file(o.file);if(!zf)continue;
+      const e2=o.file.split('.').pop(),m={m4a:'audio/mp4',ogg:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav'}[e2]||'audio/webm';
+      const c={id,name:o.original_name||'',source:o.source||'upload',audio:new Blob([await zf.async('arraybuffer')],{type:m}),mime:m,dur:+o.duration_sec||0,created:Date.parse(o.created)||Date.now(),text:o.transcript||'',auto:o.auto_transcript||'',segments:sg.filter(s=>s.file===o.file),reviewed:o.reviewed===true||o.reviewed==='true',status:o.auto_transcript?'done':'new',spk:o.speaker,gender:o.gender,age:o.age,area:o.area};
+      await save(c);clips.push(c);n++}
+    $('zst').textContent=`تم استيراد ${n} مقطع`;renderAll()}catch(err){$('zst').textContent='تعذر قراءة الملف'}};
+
+/* tabs */
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x===b));['rec','up','lib','set'].forEach(t=>$('p-'+t).hidden=t!==b.dataset.tab);renderAll()};
+
+(async()=>{
+  try{idb=await openDB();clips=await tx('readonly',o=>o.getAll());
+    clips.forEach(c=>{if(['busy','wait'].includes(c.status)){c.status='new';if($('auto').checked)queue.push(c.id)}})}catch(e){mstat('هذا المتصفح لا يسمح بحفظ البيانات. جربي متصفحاً آخر أو اخرجي من وضع التصفح الخاص.')}
+  try{navigator.storage?.persist?.()}catch(e){}
+  renderAll();next();
+})();
+}
+</script>
+</body>
+</html>
