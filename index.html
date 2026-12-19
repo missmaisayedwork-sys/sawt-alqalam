@@ -222,7 +222,7 @@ function getWorker(){
   worker.onerror=e=>{busy=false;mstat('تعذر تشغيل محرك التفريغ في هذا المتصفح. جربي Chrome على الكمبيوتر.');};
   return worker;
 }
-function finish(c,text,chunks){c.segments=cleanChunks(chunks);c.auto=dedupe(c.segments.length?c.segments.map(x=>x.text).join(' '):(text||'')).trim();if(!c.reviewed)c.text=c.auto;c.fixed='';c.status='done';c.err='';save(c);LSs('kw-running',null);if($('autoFix').checked&&$('fixUrl').value.trim())fix(c.id);if($('autoDia').checked&&$('fixUrl').value.trim())dia(c.id)}
+function finish(c,text,chunks){c.segments=cleanChunks(chunks);c.auto=dedupe(c.segments.length?c.segments.map(x=>x.text).join(' '):(text||'')).trim();if(!c.reviewed)c.text=c.auto;c.fixed='';c.status='done';c.err='';save(c);LSs('kw-running',null);if($('fixUrl').value.trim())(async()=>{if($('autoFix').checked)await fix(c.id);if($('autoDia').checked)await dia(c.id)})()}
 async function online(c){
   if(!pass()){try{localStorage.removeItem('kw-unlock')}catch(e){}document.documentElement.classList.add('locked');throw new Error('أعيدي إدخال كلمة مرور الموقع ثم جربي مرة ثانية')}
   const u=$('fixUrl').value.trim().replace(/\/+$/,'');if(!/^https:\/\//.test(u))throw new Error('أضيفي رابط الخادم في الإعدادات');
@@ -245,7 +245,7 @@ async function next(){
   busy=true;c.status='busy';renderAll(1);
   if($('model').value==='online'){mstat('جاري التفريغ أونلاين…');
     try{const d=await online(c);if(!(d.text||'').trim()){c.status='error';c.err='ما طلع كلام في هذا المقطع. تأكدي إن فيه صوت واضح.';save(c)}else finish(c,d.text,d.segments);mstat('تم التفريغ')}
-    catch(e){c.status='error';c.err='التفريغ الأونلاين: '+e.message;save(c);mstat('ما نجح التفريغ الأونلاين: '+e.message)}
+    catch(e){c.status='error';c.err='التفريغ الأونلاين: '+(/load failed|failed to fetch|networkerror/i.test(e.message)?'ما قدرت أوصل للخادم. تأكدي من الإنترنت واضغطي «تفريغ» مرة ثانية.':e.message);save(c);mstat('ما نجح التفريغ الأونلاين: '+e.message)}
     busy=false;renderAll(1);return next()}
   LSs('kw-running','1');
   try{const {pcm}=await decode(c.audio);let ss=0;for(let i=0;i<pcm.length;i+=16)ss+=pcm[i]*pcm[i];const rms=Math.sqrt(ss/(pcm.length/16||1));
@@ -296,11 +296,11 @@ const dz=$('drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')
 
 /* AI correction */
 const pass=()=>{try{return localStorage.getItem('kw-pass')||''}catch(e){return ''}};
-async function callFix(text,task){
+async function callFix(text,task,n=0){
   if(!pass()){try{localStorage.removeItem('kw-unlock')}catch(e){}document.documentElement.classList.add('locked');throw new Error('أعيدي إدخال كلمة مرور الموقع ثم جربي مرة ثانية')}
   const u=$('fixUrl').value.trim();if(!/^https:\/\//.test(u))throw new Error('أضيفي رابط خادم التصحيح في الإعدادات');
   const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-App-Pass':pass()},body:JSON.stringify(task?{text,task}:{text})});
-  const d=await r.json().catch(()=>({}));if(!r.ok||!d.text)throw new Error(d.error||('خطأ '+r.status));return d.text.replace(/\[\d+\]/g,'').trim();
+  const d=await r.json().catch(()=>({}));if((!r.ok||!d.text)&&n<3&&/rate limit|429/i.test((d.error||'')+r.status)){await new Promise(z=>setTimeout(z,4000*(n+1)));return callFix(text,task,n+1)}if(!r.ok||!d.text)throw new Error(/rate limit/i.test(d.error||'')?'الخدمة مشغولة لحظياً، اضغطي الزر بعد دقيقة':(d.error||('خطأ '+r.status)));return d.text.replace(/\[\d+\]/g,'').trim();
 }
 const fixing=new Set();
 async function fix(id){
