@@ -114,6 +114,7 @@ html.locked body>*:not(#gate){display:none!important}
  <p class="note">يعمل التفريغ داخل جهازك بنموذج Whisper المفتوح، بدون رفع الصوت لأي خادم. يُنزَّل النموذج مرة واحدة ثم يبقى محفوظاً.</p>
  <label for="model">النموذج</label>
  <select id="model">
+  <option value="onnx-community/whisper-tiny">أخف شيء (للجوالات القديمة، دقة ضعيفة)</option>
   <option value="onnx-community/whisper-base">سريع (حوالي 80 ميغا، دقة أقل)</option>
   <option value="onnx-community/whisper-small" selected>متوازن (حوالي 250 ميغا)</option>
   <option value="onnx-community/whisper-large-v3-turbo" id="optL">الأدق (حوالي 800 ميغا، يحتاج جهاز كمبيوتر قوي)</option>
@@ -188,10 +189,10 @@ import {pipeline,env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transforme
 env.allowLocalModels=false;
 let asr=null,cur='';
 self.onmessage=async e=>{
- const {type,model,audio,id}=e.data;
+ const {type,model,audio,id,mobile}=e.data;
  try{
   if(!asr||cur!==model){
-   const gpu=!!(self.navigator&&navigator.gpu&&await navigator.gpu.requestAdapter().catch(()=>null));
+   const gpu=!mobile&&!!(self.navigator&&navigator.gpu&&await navigator.gpu.requestAdapter().catch(()=>null));
    asr=await pipeline('automatic-speech-recognition',model,{device:gpu?'webgpu':'wasm',dtype:gpu?{encoder_model:'fp32',decoder_model_merged:'q4'}:'q8',progress_callback:p=>self.postMessage({type:'progress',p})});
    cur=model;self.postMessage({type:'ready',gpu});
   }
@@ -217,8 +218,9 @@ function getWorker(){
   return worker;
 }
 async function decode(blob){
-  const AC=window.AudioContext||window.webkitAudioContext,ac=new AC({sampleRate:16000});
-  const buf=await ac.decodeAudioData(await blob.arrayBuffer());ac.close?.();
+  const AC=window.AudioContext||window.webkitAudioContext;let ac;try{ac=new AC({sampleRate:16000})}catch(e){ac=new AC()}
+  let buf=await ac.decodeAudioData(await blob.arrayBuffer());try{ac.close?.()}catch(e){}
+  if(buf.sampleRate!==16000){const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OC(1,Math.ceil(buf.duration*16000),16000),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();buf=await oc.startRendering()}
   const n=buf.numberOfChannels,len=buf.length,out=new Float32Array(len);
   for(let ch=0;ch<n;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)out[i]+=d[i]/n}
   return {pcm:out,dur:buf.duration};
@@ -229,7 +231,7 @@ async function next(){
   busy=true;c.status='busy';renderAll(1);LSs('kw-running','1');
   try{const {pcm}=await decode(c.audio);let ss=0;for(let i=0;i<pcm.length;i+=16)ss+=pcm[i]*pcm[i];const rms=Math.sqrt(ss/(pcm.length/16||1));
     if(rms<0.002){c.status='error';c.err='الصوت في هذا المقطع فاضي أو ضعيف جداً، فما فيه شيء يتفرّغ. إذا سجلتي من يوتيوب، تأكدي إنك فعّلتي «مشاركة صوت التبويب» وإن المقطع شغّال.';save(c);busy=false;renderAll(1);return next()}
-    if(!ready)mstat('جاري تجهيز محرك التفريغ…',0);getWorker().postMessage({type:'run',model:$('model').value,audio:pcm,id},[pcm.buffer])}
+    if(!ready)mstat('جاري تجهيز محرك التفريغ…',0);getWorker().postMessage({type:'run',model:$('model').value,audio:pcm,id,mobile:MOBILE},[pcm.buffer])}
   catch(e){c.status='error';c.err='تعذر قراءة الصوت من الملف';save(c);busy=false;renderAll();next()}
 }
 
