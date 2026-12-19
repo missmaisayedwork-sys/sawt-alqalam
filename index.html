@@ -80,8 +80,8 @@ dialog{border:0;border-radius:10px;padding:20px;background:var(--card);color:var
 
 <section class="panel" id="p-lib" hidden>
  <div class="box"><h2>تصدير البيانات</h2>
-  <p class="note">ملف ZIP يحتوي كل المقاطع الصوتية، وملف metadata.csv وmetadata.jsonl يربط كل مقطع بنصه، وملف segments.jsonl بالنص مقسماً حسب التوقيت. البيانات محفوظة في هذا المتصفح فقط، فصدّريها بانتظام كنسخة احتياطية.</p>
-  <div class="acts"><button class="pri" id="zip">تنزيل ZIP</button><button id="impBtn">استيراد ZIP سابق</button><input type="file" id="impZip" accept=".zip" hidden><span class="note" id="zst"></span></div>
+  <p class="note">Excel وWord فيهما النصوص فقط لقراءتها أو طباعتها. ملف ZIP يحتوي كل المقاطع الصوتية، وملف metadata.csv وmetadata.jsonl يربط كل مقطع بنصه، وملف segments.jsonl بالنص مقسماً حسب التوقيت. البيانات محفوظة في هذا المتصفح فقط، فصدّريها بانتظام كنسخة احتياطية.</p>
+  <div class="acts"><button class="pri" id="zip">تنزيل ZIP</button><button id="xlsx">تنزيل Excel</button><button id="docx">تنزيل Word</button><button id="impBtn">استيراد ZIP سابق</button><input type="file" id="impZip" accept=".zip" hidden><span class="note" id="zst"></span></div>
  </div>
  <div class="tools"><input id="q" type="search" placeholder="ابحثي في النصوص"><select id="fs"><option value="">كل المقاطع</option><option value="todo">تحتاج مراجعة</option><option value="rv">مراجَعة</option><option value="wait">بانتظار التفريغ</option></select></div>
  <div id="list"></div>
@@ -111,6 +111,7 @@ dialog{border:0;border-radius:10px;padding:20px;background:var(--card);color:var
 <dialog id="cf"><h2>حذف المقطع؟</h2><p id="cfP"></p><div class="acts"><button class="pri warn" id="cfOk">نعم، احذف</button><button id="cfNo">إلغاء</button></div></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -270,6 +271,34 @@ $('impZip').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
       const c={id,name:o.original_name||'',source:o.source||'upload',audio:new Blob([await zf.async('arraybuffer')],{type:m}),mime:m,dur:+o.duration_sec||0,created:Date.parse(o.created)||Date.now(),text:o.transcript||'',auto:o.auto_transcript||'',segments:sg.filter(s=>s.file===o.file),reviewed:o.reviewed===true||o.reviewed==='true',status:o.auto_transcript?'done':'new',spk:o.speaker,gender:o.gender,age:o.age,area:o.area};
       await save(c);clips.push(c);n++}
     $('zst').textContent=`تم استيراد ${n} مقطع`;renderAll()}catch(err){$('zst').textContent='تعذر قراءة الملف'}};
+
+
+/* Excel / Word */
+const stamp=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const dl=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove()};
+const sorted=()=>[...clips].sort((a,b)=>a.created-b.created);
+const when=c=>new Date(c.created).toLocaleString('ar-KW',{dateStyle:'medium',timeStyle:'short'});
+$('xlsx').onclick=()=>{
+  if(!clips.length){$('zst').textContent='لا توجد مقاطع للتصدير';return}
+  if(!window.XLSX){$('zst').textContent='تعذر تحميل مكتبة Excel، حدّثي الصفحة';return}
+  const rows=sorted().map((c,i)=>({'رقم':i+1,'التاريخ':when(c),'المدة (ثانية)':c.dur,'النص':c.text||'','مراجَع':c.reviewed?'نعم':'لا','النص التلقائي':c.auto||'','المصدر':c.source==='upload'?(c.name||'ملف'):'تسجيل','المتحدث':c.spk||'','الجنس':c.gender==='female'?'أنثى':c.gender==='male'?'ذكر':'','العمر':c.age||'','المنطقة':c.area||''}));
+  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:6},{wch:20},{wch:12},{wch:70},{wch:8},{wch:70},{wch:16},{wch:12},{wch:8},{wch:10},{wch:14}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'النصوص');wb.Workbook={Views:[{RTL:true}]};
+  XLSX.writeFile(wb,`kuwaiti-voice-${stamp()}.xlsx`);$('zst').textContent='تم تنزيل ملف Excel';
+};
+const xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+const para=(t,{sz=28,b=false,color=''}={})=>`<w:p><w:pPr><w:bidi/><w:spacing w:after="120"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${b?'<w:b/><w:bCs/>':''}${color?`<w:color w:val="${color}"/>`:''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/><w:rtl/><w:lang w:bidi="ar-KW"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r></w:p>`;
+$('docx').onclick=async()=>{
+  if(!clips.length){$('zst').textContent='لا توجد مقاطع للتصدير';return}
+  let body=para('صوت الكويت: نصوص التسجيلات',{sz:40,b:true,color:'0A3D62'})+para(`عدد المقاطع: ${clips.length} · تاريخ التصدير: ${stamp()}`,{sz:22,color:'5B6B76'});
+  sorted().forEach((c,i)=>{body+=para(`${i+1}. ${when(c)} · ${fmt(c.dur||0)}${c.reviewed?' · مراجَع':''}${c.spk?' · '+c.spk:''}`,{sz:22,b:true,color:'0A3D62'});
+    (c.text||'(لا يوجد نص بعد)').split('\n').forEach(l=>body+=para(l))});
+  const z=new JSZip();
+  z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>`);
+  dl(await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}),`kuwaiti-voice-${stamp()}.docx`);$('zst').textContent='تم تنزيل ملف Word';
+};
 
 /* tabs */
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x===b));['rec','up','lib','set'].forEach(t=>$('p-'+t).hidden=t!==b.dataset.tab);renderAll()};
