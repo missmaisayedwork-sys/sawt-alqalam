@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a3d62">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="صوت الكويت">
 <title>صوت الكويت: جمع اللهجة وتفريغها</title>
 <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -59,7 +66,7 @@ html.locked body>*:not(#gate){display:none!important}
 <div id="gate"><form id="gf"><h1>صوت الكويت</h1><p class="note">نسخة تجريبية خاصة. أدخلي كلمة المرور.</p><label for="gp">كلمة المرور</label><input id="gp" type="password" autocomplete="current-password" required><div class="acts"><button class="pri" type="submit">دخول</button></div><p class="note" id="gm" role="status"></p></form></div>
 <header><div class="wrap">
  <div><h1>صوت الكويت</h1><p>سجّلي أو ارفعي كلاماً باللهجة الكويتية، ويتفرّغ إلى نص تلقائياً.</p></div>
- <div class="stats"><div><b id="nRec">0</b><span>مقطع</span></div><div><b id="nMin">0</b><span>دقيقة صوت</span></div><div><b id="nRev">0</b><span>نص مراجَع</span></div></div>
+ <button id="inst" hidden style="background:#fff;color:#0a3d62;border:0">تثبيت التطبيق</button><div class="stats"><div><b id="nRec">0</b><span>مقطع</span></div><div><b id="nMin">0</b><span>دقيقة صوت</span></div><div><b id="nRev">0</b><span>نص مراجَع</span></div></div>
 </div></header>
 
 <div class="wrap">
@@ -72,6 +79,7 @@ html.locked body>*:not(#gate){display:none!important}
   <div class="note">موضوع مقترح للكلام (اختياري)</div>
   <div class="topic" id="topic"></div>
   <button id="nextT" style="min-height:36px;font-size:14px">موضوع آخر</button>
+  <div style="max-width:420px;margin:14px auto 0;text-align:start"><label for="ttl">عنوان الموضوع (تكتبينه بنفسك)</label><input id="ttl" placeholder="مثال: ذكريات الفريج"></div>
   <button class="rec" id="recBtn" aria-label="ابدأ التسجيل">ابدأ</button>
   <div class="meter"><i id="lvl"></i></div>
   <div id="timer">0:00</div>
@@ -86,6 +94,7 @@ html.locked body>*:not(#gate){display:none!important}
 
 <section class="panel" id="p-up" hidden>
  <label class="drop" id="drop" for="files"><b>اسحبي ملفات صوتية أو فيديو هنا</b><br><span class="note">أو اضغطي للاختيار. مثل تسجيلات واتساب، البودكاست، المقابلات، الرسائل الصوتية.</span></label>
+ <label for="ttlU">عنوان الموضوع للملفات اللي بترفعينها (اختياري)</label><input id="ttlU" placeholder="مثال: مقابلة مع جدتي" style="margin-bottom:12px">
  <input type="file" id="files" accept="audio/*,video/*,.opus,.ogg,.m4a,.mp3,.wav,.aac,.amr" multiple hidden>
  <p class="note" id="ust" role="status"></p>
 </section>
@@ -96,6 +105,7 @@ html.locked body>*:not(#gate){display:none!important}
   <div class="acts"><button class="pri" id="zip">تنزيل ZIP</button><button id="xlsx">تنزيل Excel</button><button id="docx">تنزيل Word</button><button id="impBtn">استيراد ZIP سابق</button><input type="file" id="impZip" accept=".zip" hidden><span class="note" id="zst"></span></div>
  </div>
  <div class="tools"><input id="q" type="search" placeholder="ابحثي في النصوص"><select id="fs"><option value="">كل المقاطع</option><option value="todo">تحتاج مراجعة</option><option value="rv">مراجَعة</option><option value="wait">بانتظار التفريغ</option></select></div>
+ <div class="acts" style="margin:0 0 12px"><button id="selAll" style="min-height:36px">تحديد كل الظاهر</button><button id="selNone" style="min-height:36px">إلغاء التحديد</button><span class="note" id="selN">التنزيل يشمل كل المقاطع (ما فيه تحديد)</span></div>
  <div id="list"></div>
 </section>
 
@@ -125,6 +135,7 @@ html.locked body>*:not(#gate){display:none!important}
 </section>
 </div>
 
+<dialog id="instD"><h2>تثبيت التطبيق على الآيفون أو الآيباد</h2><ol style="line-height:2"><li>افتحي الموقع من متصفح <b>Safari</b>.</li><li>اضغطي زر المشاركة (المربع اللي فيه سهم لفوق).</li><li>اختاري <b>إضافة إلى الشاشة الرئيسية</b> (Add to Home Screen) ثم <b>إضافة</b>.</li></ol><p class="note">على الكمبيوتر أو الأندرويد: من قائمة المتصفح (⋮) اختاري «تثبيت التطبيق» أو «Install app».</p><div class="acts"><button class="pri" id="instOk">تمام</button></div></dialog>
 <dialog id="cf"><h2>حذف المقطع؟</h2><p id="cfP"></p><div class="acts"><button class="pri warn" id="cfOk">نعم، احذف</button><button id="cfNo">إلغاء</button></div></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -144,7 +155,7 @@ const save=c=>tx('readwrite',o=>o.put(c));
 let clips=[];
 
 /* settings */
-const SET=['model','auto','fixUrl','autoFix','spk','gender','age','area'];
+const SET=['ttl','ttlU','model','auto','fixUrl','autoFix','spk','gender','age','area'];
 const getSet=()=>Object.fromEntries(SET.map(i=>[i,$(i).type==='checkbox'?$(i).checked:$(i).value.trim()]));
 try{const s=JSON.parse(localStorage.getItem('kw-set')||'{}');SET.forEach(i=>{if(i in s)$(i).type==='checkbox'?$(i).checked=s[i]:$(i).value=s[i]})}catch(e){}
 SET.forEach(i=>$(i).addEventListener('change',()=>{try{localStorage.setItem('kw-set',JSON.stringify(getSet()))}catch(e){}if(i==='model'){worker?.terminate();worker=null;ready=false;mstat('سيُحمّل النموذج الجديد عند التفريغ القادم.')}}));
@@ -204,7 +215,7 @@ async function next(){
 
 async function addClip(blob,name,source){
   let dur=0;try{dur=(await decode(blob)).dur}catch(e){}
-  const s=getSet(),c={id:uid(),name:name||'',source,audio:blob,mime:blob.type||'',dur:Math.round(dur*10)/10,created:Date.now(),text:'',auto:'',segments:[],reviewed:false,status:'new',spk:s.spk,gender:s.gender,age:s.age,area:s.area,topic:source==='record'?TOPICS[ti%TOPICS.length]:''};
+  const s=getSet(),c={id:uid(),name:name||'',source,audio:blob,mime:blob.type||'',dur:Math.round(dur*10)/10,created:Date.now(),text:'',auto:'',segments:[],reviewed:false,status:'new',spk:s.spk,gender:s.gender,age:s.age,area:s.area,topic:(source==='record'?$('ttl'):$('ttlU')).value.trim()};
   await save(c);clips.push(c);renderAll();if($('auto').checked)enqueue(c.id);return c;
 }
 
@@ -259,18 +270,26 @@ async function fix(id){
 }
 $('fixTest').onclick=async()=>{$('fixMsg').textContent='جاري الاختبار…';try{const t=await callFix('شلونج اليوم ان شاء الله زينه');$('fixMsg').textContent='يعمل ✓ مثال: '+t}catch(e){$('fixMsg').textContent='لم ينجح: '+e.message}};
 
+/* selection */
+const sel=new Set();
+const shown=()=>[...$('list').querySelectorAll('[data-sel]')].map(x=>x.dataset.sel);
+function selInfo(){$('selN').textContent=sel.size?`محدد ${sel.size} مقطع، والتنزيل بيشمل المحدد فقط`:'التنزيل يشمل كل المقاطع (ما فيه تحديد)'}
+$('selAll').onclick=()=>{shown().forEach(i=>sel.add(i));renderAll();selInfo()};
+$('selNone').onclick=()=>{sel.clear();renderAll();selInfo()};
+
 /* library */
 const ST={new:['لم يُفرَّغ',''],wait:['بالدور',''],busy:['جاري التفريغ…','busy'],done:['يحتاج مراجعة',''],error:['خطأ','']};
 const urls={};const url=c=>urls[c.id]||(urls[c.id]=URL.createObjectURL(c.audio));
 function stats(){$('nRec').textContent=clips.length;$('nMin').textContent=(clips.reduce((a,c)=>a+(c.dur||0),0)/60).toFixed(1);$('nRev').textContent=clips.filter(c=>c.reviewed).length}
 function renderAll(bg){
   stats();if($('p-lib').hidden)return;
-  if(bg&&document.activeElement?.dataset?.t)return;
+  if(bg&&(document.activeElement?.dataset?.t||document.activeElement?.dataset?.tp))return;
   const q=$('q').value.trim(),f=$('fs').value;
   const v=clips.filter(c=>(!q||(c.text||'').includes(q)||(c.name||'').includes(q))&&(!f||(f==='rv'?c.reviewed:f==='todo'?!c.reviewed&&c.status==='done':['new','wait','busy','error'].includes(c.status)))).sort((a,b)=>b.created-a.created);
-  const focus=document.activeElement?.dataset?.t;
+  const focus=document.activeElement?.dataset?.t,focusTp=document.activeElement?.dataset?.tp;
   $('list').innerHTML=v.length?v.map(c=>{const [lbl,cls]=c.reviewed?['مراجَع ✓','ok']:ST[c.status]||ST.new;return `<div class="item${c.reviewed?' rv':''}" data-id="${esc(c.id)}">
-   <div class="ft"><span class="badge ${cls}">${lbl}</span><span>${fmt(c.dur||0)}</span><span>${c.source==='upload'?esc(c.name):'تسجيل'}</span><span>${new Date(c.created).toLocaleString('ar-KW',{dateStyle:'medium',timeStyle:'short'})}</span>${c.spk?`<span>${esc(c.spk)}</span>`:''}</div>
+   <div class="ft"><label class="chk" title="اختيار للتنزيل"><input type="checkbox" data-sel="${esc(c.id)}" ${sel.has(c.id)?'checked':''}> اختيار</label><span class="badge ${cls}">${lbl}</span><span>${fmt(c.dur||0)}</span><span>${c.source==='upload'?esc(c.name):'تسجيل'}</span><span>${new Date(c.created).toLocaleString('ar-KW',{dateStyle:'medium',timeStyle:'short'})}</span>${c.spk?`<span>${esc(c.spk)}</span>`:''}</div>
+   <input data-tp="${esc(c.id)}" value="${esc(c.topic||'')}" placeholder="عنوان الموضوع" aria-label="عنوان الموضوع">
    <audio controls preload="none" src="${url(c)}"></audio>
    <textarea data-t="${esc(c.id)}" placeholder="${c.status==='busy'||c.status==='wait'?'جاري التفريغ…':'النص سيظهر هنا، ويمكنك تصحيحه'}" aria-label="النص">${esc(c.text)}</textarea>
    ${c.status==='error'?`<div class="note" style="color:var(--red)">${esc(c.err)}</div>`:''}
@@ -280,30 +299,32 @@ function renderAll(bg){
    <button data-tr="${esc(c.id)}" style="min-height:36px" ${c.status==='busy'||c.status==='wait'?'disabled':''}>${c.auto?'إعادة التفريغ':'تفريغ'}</button>
    ${c.auto||c.text?`<button data-fx="${esc(c.id)}" style="min-height:36px" ${fixing.has(c.id)?'disabled':''}>${c.fixed?'إعادة التصحيح':'تصحيح الكتابة'}</button>`:''}
    <button class="warn" data-del="${esc(c.id)}" style="min-height:36px;margin-inline-start:auto">حذف</button></div></div>`}).join(''):`<p class="note">${clips.length?'لا توجد مقاطع مطابقة.':'لا توجد مقاطع بعد. ابدئي بالتسجيل أو رفع ملفات.'}</p>`;
-  if(focus){const t=$('list').querySelector(`[data-t="${CSS.escape(focus)}"]`);t?.focus();}
+  if(focus){const t=$('list').querySelector(`[data-t="${CSS.escape(focus)}"]`);t?.focus();}if(focusTp){$('list').querySelector(`[data-tp="${CSS.escape(focusTp)}"]`)?.focus()}
 }
 ['q','fs'].forEach(i=>$(i).addEventListener('input',renderAll));
 let tmr={};
-$('list').addEventListener('input',e=>{const id=e.target.dataset.t;if(!id)return;const c=clips.find(x=>x.id===id);c.text=e.target.value;clearTimeout(tmr[id]);tmr[id]=setTimeout(()=>save(c),400)});
+$('list').addEventListener('input',e=>{const tp=e.target.dataset.tp;if(tp){const c=clips.find(x=>x.id===tp);c.topic=e.target.value;clearTimeout(tmr[tp]);tmr[tp]=setTimeout(()=>save(c),400);return}const id=e.target.dataset.t;if(!id)return;const c=clips.find(x=>x.id===id);c.text=e.target.value;clearTimeout(tmr[id]);tmr[id]=setTimeout(()=>save(c),400)});
 let pend=null;
 $('list').addEventListener('click',e=>{
   const rv=e.target.closest('[data-rv]'),tr=e.target.closest('[data-tr]'),dl=e.target.closest('[data-del]');
+  const sb=e.target.closest('[data-sel]');if(sb){sb.checked?sel.add(sb.dataset.sel):sel.delete(sb.dataset.sel);selInfo();return}
   if(rv){const c=clips.find(x=>x.id===rv.dataset.rv);c.reviewed=rv.checked;save(c);renderAll()}
   if(tr)enqueue(tr.dataset.tr);
   const fx=e.target.closest('[data-fx]');if(fx)fix(fx.dataset.fx);
   if(dl){pend=dl.dataset.del;$('cfP').textContent='سيُحذف المقطع ونصه من هذا المتصفح نهائياً.';$('cf').showModal()}
 });
+$('instOk').onclick=()=>$('instD').close();
 $('cfNo').onclick=()=>$('cf').close();
 $('cfOk').onclick=async()=>{$('cf').close();await tx('readwrite',o=>o.delete(pend));clips=clips.filter(c=>c.id!==pend);queue=queue.filter(i=>i!==pend);renderAll()};
 
 /* export / import */
 const ext=(m,n)=>{const e=(n||'').match(/\.(\w{2,4})$/);return e?e[1].toLowerCase():/mp4|m4a|aac/.test(m)?'m4a':/ogg|opus/.test(m)?'ogg':/mpeg|mp3/.test(m)?'mp3':/wav/.test(m)?'wav':'webm'};
-const COLS=['file','transcript','reviewed','auto_transcript','ai_corrected','duration_sec','source','original_name','speaker','gender','age','area','created'];
+const COLS=['file','topic','transcript','reviewed','auto_transcript','ai_corrected','duration_sec','source','original_name','speaker','gender','age','area','created'];
 $('zip').onclick=async()=>{
-  if(!clips.length){$('zst').textContent='لا توجد مقاطع للتصدير';return}
+  if(!sorted().length){$('zst').textContent='لا توجد مقاطع للتصدير';return}
   $('zst').textContent='جاري التجهيز…';const z=new JSZip(),rows=[],segs=[];
-  for(const c of [...clips].sort((a,b)=>a.created-b.created)){const f=`audio/${c.id}.${ext(c.mime,c.name)}`;z.file(f,c.audio);
-    rows.push({file:f,transcript:c.text||'',reviewed:!!c.reviewed,auto_transcript:c.auto||'',ai_corrected:c.fixed||'',duration_sec:c.dur,source:c.source,original_name:c.name||'',speaker:c.spk||'',gender:c.gender||'',age:c.age||'',area:c.area||'',created:new Date(c.created).toISOString()});
+  for(const c of clips.filter(c=>!sel.size||sel.has(c.id)).sort((a,b)=>a.created-b.created)){const f=`audio/${c.id}.${ext(c.mime,c.name)}`;z.file(f,c.audio);
+    rows.push({file:f,topic:c.topic||'',transcript:c.text||'',reviewed:!!c.reviewed,auto_transcript:c.auto||'',ai_corrected:c.fixed||'',duration_sec:c.dur,source:c.source,original_name:c.name||'',speaker:c.spk||'',gender:c.gender||'',age:c.age||'',area:c.area||'',created:new Date(c.created).toISOString()});
     (c.segments||[]).forEach(s=>segs.push({file:f,start:s.start,end:s.end,text:(s.text||'').trim()}))}
   z.file('metadata.csv','\ufeff'+[COLS.join(','),...rows.map(o=>COLS.map(k=>'"'+String(o[k]).replace(/"/g,'""')+'"').join(','))].join('\r\n'));
   z.file('metadata.jsonl',rows.map(o=>JSON.stringify(o)).join('\n'));
@@ -317,7 +338,7 @@ $('impZip').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
     const sg=(await z.file('segments.jsonl')?.async('string')||'').split('\n').filter(Boolean).map(l=>JSON.parse(l));let n=0;
     for(const o of meta){const id=o.file.split('/').pop().replace(/\.\w+$/,'');if(clips.some(c=>c.id===id))continue;const zf=z.file(o.file);if(!zf)continue;
       const e2=o.file.split('.').pop(),m={m4a:'audio/mp4',ogg:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav'}[e2]||'audio/webm';
-      const c={id,name:o.original_name||'',source:o.source||'upload',audio:new Blob([await zf.async('arraybuffer')],{type:m}),mime:m,dur:+o.duration_sec||0,created:Date.parse(o.created)||Date.now(),text:o.transcript||'',auto:o.auto_transcript||'',fixed:o.ai_corrected||'',segments:sg.filter(s=>s.file===o.file),reviewed:o.reviewed===true||o.reviewed==='true',status:o.auto_transcript?'done':'new',spk:o.speaker,gender:o.gender,age:o.age,area:o.area};
+      const c={id,topic:o.topic||'',name:o.original_name||'',source:o.source||'upload',audio:new Blob([await zf.async('arraybuffer')],{type:m}),mime:m,dur:+o.duration_sec||0,created:Date.parse(o.created)||Date.now(),text:o.transcript||'',auto:o.auto_transcript||'',fixed:o.ai_corrected||'',segments:sg.filter(s=>s.file===o.file),reviewed:o.reviewed===true||o.reviewed==='true',status:o.auto_transcript?'done':'new',spk:o.speaker,gender:o.gender,age:o.age,area:o.area};
       await save(c);clips.push(c);n++}
     $('zst').textContent=`تم استيراد ${n} مقطع`;renderAll()}catch(err){$('zst').textContent='تعذر قراءة الملف'}};
 
@@ -325,22 +346,42 @@ $('impZip').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 /* Excel / Word */
 const stamp=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const dl=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove()};
-const sorted=()=>[...clips].sort((a,b)=>a.created-b.created);
+const sorted=()=>clips.filter(c=>!sel.size||sel.has(c.id)).sort((a,b)=>a.created-b.created);
 const when=c=>new Date(c.created).toLocaleString('ar-KW',{dateStyle:'medium',timeStyle:'short'});
+const mmss=t=>fmt(Math.max(0,t||0));
+function minuteRows(c){
+  const text=(c.text||'').trim(),segs=(c.segments||[]).filter(x=>typeof x.start==='number');
+  const dur=c.dur||0;
+  if(!segs.length){
+    if(dur<=60||!text)return [{from:0,to:dur,text}];
+    const w=text.split(/\s+/),n=Math.ceil(dur/60),per=Math.ceil(w.length/n),out=[];
+    for(let k=0;k<n;k++)out.push({from:k*60,to:Math.min(dur,(k+1)*60),text:w.slice(k*per,(k+1)*per).join(' ')});
+    return out.filter(r=>r.text);
+  }
+  const g=[];segs.forEach(x=>{const k=Math.floor(x.start/60);(g[k]=g[k]||[]).push(x)});
+  const groups=g.filter(Boolean).map(a=>({from:a[0].start,to:a[a.length-1].end??a[a.length-1].start,text:a.map(x=>(x.text||'').trim()).join(' ').trim()}));
+  const auto=(c.auto||'').trim();
+  if(!text||text===auto||groups.length===1){if(groups.length===1)groups[0].text=text||groups[0].text;return groups}
+  const tw=text.split(/\s+/),counts=groups.map(x=>x.text.split(/\s+/).filter(Boolean).length||1),tot=counts.reduce((a,b)=>a+b,0);
+  let i=0;return groups.map((x,k)=>{const n=k===groups.length-1?tw.length-i:Math.round(counts[k]/tot*tw.length);const t=tw.slice(i,i+n).join(' ');i+=n;return {...x,text:t}});
+}
 $('xlsx').onclick=()=>{
-  if(!clips.length){$('zst').textContent='لا توجد مقاطع للتصدير';return}
+  const list=sorted();if(!list.length){$('zst').textContent='لا توجد مقاطع للتصدير';return}
   if(!window.XLSX){$('zst').textContent='تعذر تحميل مكتبة Excel، حدّثي الصفحة';return}
-  const rows=sorted().map((c,i)=>({'رقم':i+1,'التاريخ':when(c),'المدة (ثانية)':c.dur,'النص':c.text||'','مراجَع':c.reviewed?'نعم':'لا','النص التلقائي':c.auto||'','تصحيح الذكاء الاصطناعي':c.fixed||'','المصدر':c.source==='upload'?(c.name||'ملف'):'تسجيل','المتحدث':c.spk||'','الجنس':c.gender==='female'?'أنثى':c.gender==='male'?'ذكر':'','العمر':c.age||'','المنطقة':c.area||''}));
-  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:6},{wch:20},{wch:12},{wch:70},{wch:8},{wch:70},{wch:70},{wch:16},{wch:12},{wch:8},{wch:10},{wch:14}];
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'النصوص');wb.Workbook={Views:[{RTL:true}]};
-  XLSX.writeFile(wb,`kuwaiti-voice-${stamp()}.xlsx`);$('zst').textContent='تم تنزيل ملف Excel';
+  const g=c=>c.gender==='female'?'أنثى':c.gender==='male'?'ذكر':'';
+  const rows=[];list.forEach((c,i)=>minuteRows(c).forEach((r,k)=>rows.push({'رقم المقطع':i+1,'الجزء':k+1,'من':mmss(r.from),'إلى':mmss(r.to),'عنوان الموضوع':c.topic||'','النص':r.text,'مراجَع':c.reviewed?'نعم':'لا','التاريخ':when(c),'المتحدث':c.spk||'','الجنس':g(c),'العمر':c.age||'','المنطقة':c.area||''})));
+  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:8},{wch:6},{wch:7},{wch:7},{wch:24},{wch:80},{wch:8},{wch:20},{wch:12},{wch:8},{wch:10},{wch:14}];
+  const full=list.map((c,i)=>({'رقم المقطع':i+1,'عنوان الموضوع':c.topic||'','المدة':mmss(c.dur),'النص الكامل':c.text||'','النص التلقائي':c.auto||'','تصحيح الذكاء الاصطناعي':c.fixed||'','مراجَع':c.reviewed?'نعم':'لا','المصدر':c.source==='upload'?(c.name||'ملف'):'تسجيل','التاريخ':when(c)}));
+  const ws2=XLSX.utils.json_to_sheet(full);ws2['!cols']=[{wch:8},{wch:24},{wch:7},{wch:80},{wch:80},{wch:80},{wch:8},{wch:16},{wch:20}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'كل دقيقة في صف');XLSX.utils.book_append_sheet(wb,ws2,'المقاطع كاملة');wb.Workbook={Views:[{RTL:true}]};
+  XLSX.writeFile(wb,`kuwaiti-voice-${stamp()}.xlsx`);$('zst').textContent=`تم تنزيل ملف Excel (${list.length} مقطع)`;
 };
 const xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
 const para=(t,{sz=28,b=false,color=''}={})=>`<w:p><w:pPr><w:bidi/><w:spacing w:after="120"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${b?'<w:b/><w:bCs/>':''}${color?`<w:color w:val="${color}"/>`:''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/><w:rtl/><w:lang w:bidi="ar-KW"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r></w:p>`;
 $('docx').onclick=async()=>{
-  if(!clips.length){$('zst').textContent='لا توجد مقاطع للتصدير';return}
-  let body=para('صوت الكويت: نصوص التسجيلات',{sz:40,b:true,color:'0A3D62'})+para(`عدد المقاطع: ${clips.length} · تاريخ التصدير: ${stamp()}`,{sz:22,color:'5B6B76'});
-  sorted().forEach((c,i)=>{body+=para(`${i+1}. ${when(c)} · ${fmt(c.dur||0)}${c.reviewed?' · مراجَع':''}${c.spk?' · '+c.spk:''}`,{sz:22,b:true,color:'0A3D62'});
+  const list=sorted();if(!list.length){$('zst').textContent='لا توجد مقاطع للتصدير';return}
+  let body=para('صوت الكويت: نصوص التسجيلات',{sz:40,b:true,color:'0A3D62'})+para(`عدد المقاطع: ${list.length} · تاريخ التصدير: ${stamp()}`,{sz:22,color:'5B6B76'});
+  list.forEach((c,i)=>{body+=para(`${i+1}. ${c.topic?c.topic+' · ':''}${when(c)} · ${fmt(c.dur||0)}${c.reviewed?' · مراجَع':''}${c.spk?' · '+c.spk:''}`,{sz:22,b:true,color:'0A3D62'});
     (c.text||'(لا يوجد نص بعد)').split('\n').forEach(l=>body+=para(l))});
   const z=new JSZip();
   z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
@@ -348,6 +389,15 @@ $('docx').onclick=async()=>{
   z.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>`);
   dl(await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}),`kuwaiti-voice-${stamp()}.docx`);$('zst').textContent='تم تنزيل ملف Word';
 };
+
+/* install (PWA) */
+let bip=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!standalone)$('inst').hidden=false});
+addEventListener('appinstalled',()=>{$('inst').hidden=true});
+if(ios&&!standalone)$('inst').hidden=false;
+$('inst').onclick=async()=>{if(bip){bip.prompt();await bip.userChoice;bip=null;$('inst').hidden=true}else $('instD').showModal()};
 
 /* tabs */
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x===b));['rec','up','lib','set'].forEach(t=>$('p-'+t).hidden=t!==b.dataset.tab);renderAll()};
