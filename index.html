@@ -216,19 +216,43 @@ function getWorker(){
   worker.onerror=e=>{busy=false;mstat('تعذر تشغيل محرك التفريغ في هذا المتصفح. جربي Chrome على الكمبيوتر.');};
   return worker;
 }
-async function online(c){
+const SR=16000;
+function toWav(pcm){const b=new ArrayBuffer(44+pcm.length*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,pcm.length*2,true);
+  for(let i=0;i<pcm.length;i++){const x=Math.max(-1,Math.min(1,pcm[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}return new Blob([b],{type:'audio/wav'})}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function asrBlob(blob,ext,label){
   const p=pass();if(!p){try{localStorage.removeItem('kw-unlock')}catch(e){}document.documentElement.classList.add('locked');throw new Error('أدخلي كلمة مرور الموقع ثم اضغطي «تفريغ»')}
   const u=$('fixUrl').value.trim().replace(/\/+$/,'');if(!/^https:\/\//.test(u))throw new Error('أضيفي رابط الخادم في الإعدادات');
-  const a=c.audio;if(a.size>24.5e6)throw new Error('الملف أكبر من 25 ميغا. قصّيه لمقاطع أصغر أو اختاري نموذجاً على الجهاز من الإعدادات.');
-  const m=(c.mime||a.type||'').toLowerCase(),ext=/mp4|m4a|aac|quicktime/.test(m)?'mp4':/ogg|opus/.test(m)?'ogg':/mpeg|mp3/.test(m)?'mp3':/wav/.test(m)?'wav':/flac/.test(m)?'flac':'webm';
-  let r;try{r=await fetch(u+'/asr',{method:'POST',headers:{'Content-Type':a.type||'application/octet-stream','X-App-Pass':p,'X-Ext':ext},body:a})}catch(e){throw new Error('ما قدرت أوصل للخادم. تأكدي من الإنترنت واضغطي «تفريغ» مرة ثانية.')}
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('خطأ '+r.status));return d;
+  for(let k=0;;k++){
+    let r;try{r=await fetch(u+'/asr',{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream','X-App-Pass':p,'X-Ext':ext},body:blob})}catch(e){if(k<2){await sleep(5000);continue}throw new Error('ما قدرت أوصل للخادم. تأكدي من الإنترنت واضغطي «تفريغ» مرة ثانية.')}
+    const d=await r.json().catch(()=>({}));if(r.ok)return d;
+    const msg=d.error||('خطأ '+r.status);
+    if(/rate limit|429|try again/i.test(msg)&&k<8){const m=/in\s*(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:([\d.]+)s)?/i.exec(msg)||[];let w=((+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0))||60;w=Math.min(w+3,3600);
+      for(let t=Math.ceil(w);t>0;t-=5){mstat(`${label||''}وصلنا الحد المجاني المؤقت لـ Groq. بكمل بروحي بعد ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')} دقيقة، خلي الصفحة مفتوحة.`);await sleep(Math.min(5,t)*1000)}continue}
+    throw new Error(msg)}
+}
+async function online(c){
+  const a=c.audio;
+  if(a.size<=24e6){const m=(c.mime||a.type||'').toLowerCase(),ext=/mp4|m4a|aac|quicktime/.test(m)?'mp4':/ogg|opus/.test(m)?'ogg':/mpeg|mp3/.test(m)?'mp3':/wav/.test(m)?'wav':/flac/.test(m)?'flac':'webm';return asrBlob(a,ext)}
+  mstat('الملف كبير، جاري تجهيزه وتقسيمه لأجزاء…');
+  let pcm;try{pcm=(await decode(a)).pcm}catch(e){throw new Error('ما قدرت أقرأ الصوت من هذا الملف ('+((a.type||c.name||'').split('/').pop())+'، '+(a.size/1e6).toFixed(0)+' ميغا). جربي تحولينه إلى mp3 أو m4a وارفعيه من جديد.')}
+  if(!c.dur){c.dur=Math.round(pcm.length/SR*10)/10;save(c)}
+  const L=600*SR,W=SR/10,cuts=[0];let pos=0;
+  while(pcm.length-pos>L){let best=pos+L,be=Infinity;for(let s=pos+L-25*SR;s<pos+L;s+=W){let e=0;for(let i=s;i<s+W;i+=4)e+=pcm[i]*pcm[i];if(e<be){be=e;best=s+W/2}}cuts.push(best);pos=best}
+  cuts.push(pcm.length);
+  const segs=[],texts=[],n=cuts.length-1;
+  for(let i=0;i<n;i++){const lab=`الجزء ${i+1} من ${n}: `;mstat(lab+'جاري التفريغ أونلاين…',i/n*100);
+    const off=cuts[i]/SR,d=await asrBlob(toWav(pcm.subarray(cuts[i],cuts[i+1])),'wav',lab);
+    texts.push((d.text||'').trim());(d.segments||[]).forEach(g=>segs.push({start:g.start+off,end:g.end+off,text:g.text}))}
+  return {text:texts.join(' ').trim(),segments:segs};
 }
 function done(c,text,chunks){c.segments=cleanChunks(chunks);c.auto=dedupe(c.segments.length?c.segments.map(x=>x.text).join(' '):(text||'')).trim();if(!c.reviewed)c.text=c.auto;c.fixed='';c.status='done';c.err='';save(c);if($('fixUrl').value.trim()){const k=c.id;(async()=>{if($('autoFix').checked)await fix(k);if($('autoDia').checked)await dia(k)})()}}
 window.addEventListener('kw-unlocked',()=>clips.filter(c=>c.status==='error'&&/كلمة مرور/.test(c.err||'')).forEach(c=>enqueue(c.id)));
 async function decode(blob){
-  const AC=window.AudioContext||window.webkitAudioContext,ac=new AC({sampleRate:16000});
-  const buf=await ac.decodeAudioData(await blob.arrayBuffer());ac.close?.();
+  const AC=window.AudioContext||window.webkitAudioContext;let ac;try{ac=new AC({sampleRate:16000})}catch(e){ac=new AC()}
+  let buf;try{buf=await ac.decodeAudioData(await blob.arrayBuffer())}finally{try{ac.close?.()}catch(e){}}
+  if(buf.sampleRate!==16000){const oc=new OfflineAudioContext(1,Math.ceil(buf.duration*16000),16000),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();buf=await oc.startRendering()}
   const n=buf.numberOfChannels,len=buf.length,out=new Float32Array(len);
   for(let ch=0;ch<n;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)out[i]+=d[i]/n}
   return {pcm:out,dur:buf.duration};
