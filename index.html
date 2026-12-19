@@ -116,7 +116,7 @@ html.locked body>*:not(#gate){display:none!important}
  <select id="model">
   <option value="onnx-community/whisper-base">سريع (حوالي 80 ميغا، دقة أقل)</option>
   <option value="onnx-community/whisper-small" selected>متوازن (حوالي 250 ميغا)</option>
-  <option value="onnx-community/whisper-large-v3-turbo">الأدق (حوالي 800 ميغا، يحتاج جهاز كمبيوتر قوي)</option>
+  <option value="onnx-community/whisper-large-v3-turbo" id="optL">الأدق (حوالي 800 ميغا، يحتاج جهاز كمبيوتر قوي)</option>
  </select>
  <label class="chk"><input type="checkbox" id="auto" checked> تفريغ تلقائي لكل مقطع جديد</label>
  <h2 style="margin-top:22px">تصحيح الكتابة بالذكاء الاصطناعي</h2>
@@ -157,7 +157,11 @@ let clips=[];
 /* settings */
 const SET=['ttl','ttlU','model','auto','fixUrl','autoFix','spk','gender','age','area'];
 const getSet=()=>Object.fromEntries(SET.map(i=>[i,$(i).type==='checkbox'?$(i).checked:$(i).value.trim()]));
-try{const s=JSON.parse(localStorage.getItem('kw-set')||'{}');if(!('model' in s)&&navigator.gpu&&!/android|iphone|ipad|mobile/i.test(navigator.userAgent))$('model').value='onnx-community/whisper-large-v3-turbo';SET.forEach(i=>{if(i in s)$(i).type==='checkbox'?$(i).checked=s[i]:$(i).value=s[i]})}catch(e){}
+const MOBILE=/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSs=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const CRASHED=!!LS('kw-running');LSs('kw-running',null);
+try{const s=JSON.parse(localStorage.getItem('kw-set')||'{}');if(MOBILE&&!('model' in s))$('model').value='onnx-community/whisper-base';if(CRASHED&&MOBILE)$('model').value='onnx-community/whisper-base';if(!('model' in s)&&navigator.gpu&&!MOBILE)$('model').value='onnx-community/whisper-large-v3-turbo';SET.forEach(i=>{if(i in s)$(i).type==='checkbox'?$(i).checked=s[i]:$(i).value=s[i]})}catch(e){}
+if(MOBILE){const o=document.getElementById('optL');o.disabled=true;o.textContent+=' (للكمبيوتر فقط)';if($('model').value===o.value)$('model').value='onnx-community/whisper-base'}
 SET.forEach(i=>$(i).addEventListener('change',()=>{try{localStorage.setItem('kw-set',JSON.stringify(getSet()))}catch(e){}if(i==='model'){worker?.terminate();worker=null;ready=false;mstat('سيُحمّل النموذج الجديد عند التفريغ القادم.')}}));
 
 /* topics */
@@ -206,8 +210,8 @@ function getWorker(){
   worker.onmessage=e=>{const d=e.data;
     if(d.type==='progress'){const p=d.p;if(p.status==='progress'&&p.file){files[p.file]=[p.loaded||0,p.total||0];const L=Object.values(files).reduce((a,b)=>a+b[0],0),T=Object.values(files).reduce((a,b)=>a+b[1],0);mstat(`جاري تنزيل محرك التفريغ (مرة واحدة فقط): ${(L/1e6).toFixed(0)} من ${(T/1e6).toFixed(0)} ميغا`,T?L/T*100:0)}}
     else if(d.type==='ready'){ready=true;mstat('محرك التفريغ جاهز'+(d.gpu?' (يستخدم كرت الشاشة)':''))}
-    else if(d.type==='done'){const c=clips.find(x=>x.id===d.id);if(c){c.segments=cleanChunks(d.chunks);c.auto=dedupe(c.segments.length?c.segments.map(x=>x.text).join(' '):d.text).trim();if(!c.reviewed)c.text=c.auto;c.fixed='';c.status='done';save(c);if($('autoFix').checked&&$('fixUrl').value.trim())fix(c.id)}busy=false;mstat('محرك التفريغ جاهز');renderAll(1);next()}
-    else if(d.type==='error'){const c=clips.find(x=>x.id===d.id);if(c){c.status='error';c.err=d.msg;save(c)}busy=false;mstat('حدث خطأ في التفريغ: '+d.msg);renderAll();next()}
+    else if(d.type==='done'){const c=clips.find(x=>x.id===d.id);if(c){c.segments=cleanChunks(d.chunks);c.auto=dedupe(c.segments.length?c.segments.map(x=>x.text).join(' '):d.text).trim();if(!c.reviewed)c.text=c.auto;c.fixed='';c.status='done';save(c);LSs('kw-running',null);if($('autoFix').checked&&$('fixUrl').value.trim())fix(c.id)}busy=false;mstat('محرك التفريغ جاهز');renderAll(1);next()}
+    else if(d.type==='error'){const c=clips.find(x=>x.id===d.id);if(c){c.status='error';c.err=d.msg;save(c)}LSs('kw-running',null);busy=false;mstat('حدث خطأ في التفريغ: '+d.msg);renderAll();next()}
   };
   worker.onerror=e=>{busy=false;mstat('تعذر تشغيل محرك التفريغ في هذا المتصفح. جربي Chrome على الكمبيوتر.');};
   return worker;
@@ -222,7 +226,7 @@ async function decode(blob){
 function enqueue(id){if(!queue.includes(id))queue.push(id);const c=clips.find(x=>x.id===id);if(c){c.status='wait';save(c)}renderAll();next()}
 async function next(){
   if(busy||!queue.length)return;const id=queue.shift(),c=clips.find(x=>x.id===id);if(!c)return next();
-  busy=true;c.status='busy';renderAll(1);
+  busy=true;c.status='busy';renderAll(1);LSs('kw-running','1');
   try{const {pcm}=await decode(c.audio);let ss=0;for(let i=0;i<pcm.length;i+=16)ss+=pcm[i]*pcm[i];const rms=Math.sqrt(ss/(pcm.length/16||1));
     if(rms<0.002){c.status='error';c.err='الصوت في هذا المقطع فاضي أو ضعيف جداً، فما فيه شيء يتفرّغ. إذا سجلتي من يوتيوب، تأكدي إنك فعّلتي «مشاركة صوت التبويب» وإن المقطع شغّال.';save(c);busy=false;renderAll(1);return next()}
     if(!ready)mstat('جاري تجهيز محرك التفريغ…',0);getWorker().postMessage({type:'run',model:$('model').value,audio:pcm,id},[pcm.buffer])}
@@ -420,8 +424,10 @@ document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-tab]')
 
 (async()=>{
   try{idb=await openDB();clips=await tx('readonly',o=>o.getAll());
-    clips.forEach(c=>{if(['busy','wait'].includes(c.status)){c.status='new';if($('auto').checked)queue.push(c.id)}})}catch(e){mstat('هذا المتصفح لا يسمح بحفظ البيانات. جربي متصفحاً آخر أو اخرجي من وضع التصفح الخاص.')}
+    clips.forEach(c=>{if(['busy','wait'].includes(c.status)){c.status='new';if($('auto').checked&&!MOBILE&&!CRASHED)queue.push(c.id)}})}catch(e){mstat('هذا المتصفح لا يسمح بحفظ البيانات. جربي متصفحاً آخر أو اخرجي من وضع التصفح الخاص.')}
   try{navigator.storage?.persist?.()}catch(e){}
+  if(CRASHED)mstat(MOBILE?'يبدو إن التفريغ السابق وقّف الصفحة لأن ذاكرة الجوال ما كفّت. حوّلت النموذج إلى «سريع». اضغطي «تفريغ» على المقطع لما تكونين جاهزة، أو فرّغيه من الكمبيوتر.':'يبدو إن التفريغ السابق توقف فجأة. اضغطي «تفريغ» على المقطع للمحاولة مرة ثانية، أو اختاري نموذجاً أخف من الإعدادات.');
+  else if(MOBILE)mstat('على الجوال: التفريغ يشتغل بالنموذج «سريع» لأنه أخف على الذاكرة. للدقة الأعلى، صدّري المقاطع ZIP وفرّغيها من الكمبيوتر.');
   renderAll();next();
 })();
 }
