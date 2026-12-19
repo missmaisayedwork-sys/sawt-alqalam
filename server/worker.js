@@ -12,7 +12,7 @@ if(!env.PPLX_KEY||!env.APP_PASSWORD)return J({error:'server missing PPLX_KEY or 
 if(q.headers.get('X-App-Pass')!==env.APP_PASSWORD)return J({error:'wrong password'},401);
 let t='';try{t=String((await q.json()).text||'').trim()}catch(e){}
 if(!t||t.length>6000)return J({error:'empty or too long'},400);
-const m=env.MODEL||'anthropic/claude-haiku-5-5';
+const m=env.MODEL||'google/gemini-3.8-flash';
 const r=await fetch(env.API_URL||API,{method:'POST',headers:{Authorization:'Bearer '+env.PPLX_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:m,max_tokens:2048,temperature:0.2,messages:[{role:'system',content:SYS},{role:'user',content:t}]})});
 const d=await r.json().catch(()=>({}));
 const out=d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content;
