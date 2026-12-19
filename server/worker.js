@@ -4,6 +4,7 @@
 const O='https://missmaisayedwork-sys.github.io';
 const API='https://api.perplexity.ai/orchestrator/v1/chat/completions';
 const SYS='You proofread Arabic text auto-transcribed from Kuwaiti dialect speech. Fix spelling, punctuation and split joined words. Restore common Kuwaiti spellings of words the transcriber wrote in MSA or misheard (e.g. shlon, wayed, halhin, abi, laish, shino, bacher). Keep it in Kuwaiti dialect: do not translate to MSA, do not add or remove ideas, do not explain. Reply with the corrected Arabic text only.';
+const DS='Identify the Arabic dialect of this text transcribed from speech. Reply with exactly one English word from: Kuwaiti, Saudi, Emirati, Qatari, Bahraini, Omani, Iraqi, Egyptian, Levantine, Sudanese, Yemeni, Maghrebi, Gulf, MSA, Mixed.';
 const H={'Access-Control-Allow-Origin':O,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, X-App-Pass, X-Ext'};
 const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...H,'Content-Type':'application/json'}});
 export default{async fetch(q,env){
@@ -13,10 +14,10 @@ if(!env.APP_PASSWORD)return J({error:'server missing APP_PASSWORD'},500);
 if(q.headers.get('X-App-Pass')!==env.APP_PASSWORD)return J({error:'wrong password'},401);
 if(new URL(q.url).pathname==='/asr')return asr(q,env);
 if(!env.PPLX_KEY)return J({error:'server missing PPLX_KEY'},500);
-let t='';try{t=String((await q.json()).text||'').trim()}catch(e){}
+let t='',k='';try{const b=await q.json();t=String(b.text||'').trim();k=b.task||''}catch(e){}
 if(!t||t.length>6000)return J({error:'empty or too long'},400);
 const m=env.MODEL||'google/gemini-3.8-flash';
-const r=await fetch(env.API_URL||API,{method:'POST',headers:{Authorization:'Bearer '+env.PPLX_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:m,max_tokens:2048,temperature:0.2,messages:[{role:'system',content:SYS},{role:'user',content:t}]})});
+const r=await fetch(env.API_URL||API,{method:'POST',headers:{Authorization:'Bearer '+env.PPLX_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:m,max_tokens:2048,temperature:0.2,messages:[{role:'system',content:k==='dialect'?DS:SYS},{role:'user',content:t}]})});
 const d=await r.json().catch(()=>({}));
 const out=d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content;
 if(!r.ok||!out)return J({error:(d.error&&d.error.message)||('Perplexity error '+r.status)},502);
