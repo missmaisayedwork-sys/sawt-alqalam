@@ -248,7 +248,7 @@ async function callFix(text){
   if(!pass()){try{localStorage.removeItem('kw-unlock')}catch(e){}document.documentElement.classList.add('locked');throw new Error('أعيدي إدخال كلمة مرور الموقع ثم جربي مرة ثانية')}
   const u=$('fixUrl').value.trim();if(!/^https:\/\//.test(u))throw new Error('أضيفي رابط خادم التصحيح في الإعدادات');
   const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-App-Pass':pass()},body:JSON.stringify({text})});
-  const d=await r.json().catch(()=>({}));if(!r.ok||!d.text)throw new Error(d.error||('خطأ '+r.status));return d.text;
+  const d=await r.json().catch(()=>({}));if(!r.ok||!d.text)throw new Error(d.error||('خطأ '+r.status));return d.text.replace(/\[\d+\]/g,'').trim();
 }
 const fixing=new Set();
 async function fix(id){
