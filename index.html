@@ -109,6 +109,11 @@ html.locked body>*:not(#gate){display:none!important}
   <option value="onnx-community/whisper-large-v3-turbo">الأدق (حوالي 800 ميغا، يحتاج جهاز كمبيوتر قوي)</option>
  </select>
  <label class="chk"><input type="checkbox" id="auto" checked> تفريغ تلقائي لكل مقطع جديد</label>
+ <h2 style="margin-top:22px">تصحيح الكتابة بالذكاء الاصطناعي</h2>
+ <p class="note">بعد التفريغ، يرسل النص (بدون الصوت) إلى خادمك الخاص ليصحح الإملاء ويعيد الكلمات لكتابتها الكويتية، مع الاحتفاظ بالنص الأصلي. يستخدم رصيد Perplexity API.</p>
+ <label for="fixUrl">رابط خادم التصحيح</label><input id="fixUrl" dir="ltr" placeholder="https://kuwaiti-fix.xxxx.workers.dev">
+ <label class="chk"><input type="checkbox" id="autoFix"> تصحيح تلقائي بعد كل تفريغ</label>
+ <div class="acts"><button type="button" id="fixTest">اختبار الاتصال</button><span class="note" id="fixMsg"></span></div>
  <h2 style="margin-top:22px">معلومات المتحدث</h2>
  <p class="note">اختياري، تُحفظ مع كل مقطع جديد لتنويع البيانات.</p>
  <div class="row">
@@ -139,7 +144,7 @@ const save=c=>tx('readwrite',o=>o.put(c));
 let clips=[];
 
 /* settings */
-const SET=['model','auto','spk','gender','age','area'];
+const SET=['model','auto','fixUrl','autoFix','spk','gender','age','area'];
 const getSet=()=>Object.fromEntries(SET.map(i=>[i,$(i).type==='checkbox'?$(i).checked:$(i).value.trim()]));
 try{const s=JSON.parse(localStorage.getItem('kw-set')||'{}');SET.forEach(i=>{if(i in s)$(i).type==='checkbox'?$(i).checked=s[i]:$(i).value=s[i]})}catch(e){}
 SET.forEach(i=>$(i).addEventListener('change',()=>{try{localStorage.setItem('kw-set',JSON.stringify(getSet()))}catch(e){}if(i==='model'){worker?.terminate();worker=null;ready=false;mstat('سيُحمّل النموذج الجديد عند التفريغ القادم.')}}));
@@ -176,7 +181,7 @@ function getWorker(){
   worker.onmessage=e=>{const d=e.data;
     if(d.type==='progress'){const p=d.p;if(p.status==='progress'&&p.file){files[p.file]=[p.loaded||0,p.total||0];const L=Object.values(files).reduce((a,b)=>a+b[0],0),T=Object.values(files).reduce((a,b)=>a+b[1],0);mstat(`جاري تنزيل محرك التفريغ (مرة واحدة فقط): ${(L/1e6).toFixed(0)} من ${(T/1e6).toFixed(0)} ميغا`,T?L/T*100:0)}}
     else if(d.type==='ready'){ready=true;mstat('محرك التفريغ جاهز'+(d.gpu?' (يستخدم كرت الشاشة)':''))}
-    else if(d.type==='done'){const c=clips.find(x=>x.id===d.id);if(c){c.auto=d.text.trim();if(!c.reviewed)c.text=c.auto;c.segments=d.chunks;c.status='done';save(c)}busy=false;mstat('محرك التفريغ جاهز');renderAll(1);next()}
+    else if(d.type==='done'){const c=clips.find(x=>x.id===d.id);if(c){c.auto=d.text.trim();if(!c.reviewed)c.text=c.auto;c.segments=d.chunks;c.fixed='';c.status='done';save(c);if($('autoFix').checked&&$('fixUrl').value.trim())fix(c.id)}busy=false;mstat('محرك التفريغ جاهز');renderAll(1);next()}
     else if(d.type==='error'){const c=clips.find(x=>x.id===d.id);if(c){c.status='error';c.err=d.msg;save(c)}busy=false;mstat('حدث خطأ في التفريغ: '+d.msg);renderAll();next()}
   };
   worker.onerror=e=>{busy=false;mstat('تعذر تشغيل محرك التفريغ في هذا المتصفح. جربي Chrome على الكمبيوتر.');};
@@ -237,6 +242,23 @@ async function handleFiles(list){const fs=[...list];let n=0;for(const f of fs){$
 $('files').onchange=e=>{handleFiles(e.target.files);e.target.value=''};
 const dz=$('drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');handleFiles(e.dataTransfer.files)};
 
+/* AI correction */
+const pass=()=>{try{return localStorage.getItem('kw-pass')||''}catch(e){return ''}};
+async function callFix(text){
+  if(!pass()){try{localStorage.removeItem('kw-unlock')}catch(e){}document.documentElement.classList.add('locked');throw new Error('أعيدي إدخال كلمة مرور الموقع ثم جربي مرة ثانية')}
+  const u=$('fixUrl').value.trim();if(!/^https:\/\//.test(u))throw new Error('أضيفي رابط خادم التصحيح في الإعدادات');
+  const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-App-Pass':pass()},body:JSON.stringify({text})});
+  const d=await r.json().catch(()=>({}));if(!r.ok||!d.text)throw new Error(d.error||('خطأ '+r.status));return d.text;
+}
+const fixing=new Set();
+async function fix(id){
+  const c=clips.find(x=>x.id===id);if(!c||fixing.has(id))return;const src=(c.auto||c.text||'').trim();if(!src)return;
+  fixing.add(id);c.fixErr='';renderAll(1);
+  try{const t=await callFix(src);c.fixed=t;if(!c.reviewed)c.text=t;}catch(e){c.fixErr=e.message}
+  fixing.delete(id);save(c);renderAll(1);
+}
+$('fixTest').onclick=async()=>{$('fixMsg').textContent='جاري الاختبار…';try{const t=await callFix('شلونج اليوم ان شاء الله زينه');$('fixMsg').textContent='يعمل ✓ مثال: '+t}catch(e){$('fixMsg').textContent='لم ينجح: '+e.message}};
+
 /* library */
 const ST={new:['لم يُفرَّغ',''],wait:['بالدور',''],busy:['جاري التفريغ…','busy'],done:['يحتاج مراجعة',''],error:['خطأ','']};
 const urls={};const url=c=>urls[c.id]||(urls[c.id]=URL.createObjectURL(c.audio));
@@ -252,8 +274,11 @@ function renderAll(bg){
    <audio controls preload="none" src="${url(c)}"></audio>
    <textarea data-t="${esc(c.id)}" placeholder="${c.status==='busy'||c.status==='wait'?'جاري التفريغ…':'النص سيظهر هنا، ويمكنك تصحيحه'}" aria-label="النص">${esc(c.text)}</textarea>
    ${c.status==='error'?`<div class="note" style="color:var(--red)">${esc(c.err)}</div>`:''}
+   ${fixing.has(c.id)?'<div class="note">جاري تصحيح الكتابة…</div>':''}${c.fixErr?`<div class="note" style="color:var(--red)">التصحيح: ${esc(c.fixErr)}</div>`:''}
+   ${c.fixed&&c.auto?`<details class="note"><summary>النص الأصلي من التفريغ الآلي</summary>${esc(c.auto)}</details>`:''}
    <div class="acts" style="margin:0"><label class="chk"><input type="checkbox" data-rv="${esc(c.id)}" ${c.reviewed?'checked':''}> راجعت النص وهو صحيح</label>
    <button data-tr="${esc(c.id)}" style="min-height:36px" ${c.status==='busy'||c.status==='wait'?'disabled':''}>${c.auto?'إعادة التفريغ':'تفريغ'}</button>
+   ${c.auto||c.text?`<button data-fx="${esc(c.id)}" style="min-height:36px" ${fixing.has(c.id)?'disabled':''}>${c.fixed?'إعادة التصحيح':'تصحيح الكتابة'}</button>`:''}
    <button class="warn" data-del="${esc(c.id)}" style="min-height:36px;margin-inline-start:auto">حذف</button></div></div>`}).join(''):`<p class="note">${clips.length?'لا توجد مقاطع مطابقة.':'لا توجد مقاطع بعد. ابدئي بالتسجيل أو رفع ملفات.'}</p>`;
   if(focus){const t=$('list').querySelector(`[data-t="${CSS.escape(focus)}"]`);t?.focus();}
 }
@@ -265,6 +290,7 @@ $('list').addEventListener('click',e=>{
   const rv=e.target.closest('[data-rv]'),tr=e.target.closest('[data-tr]'),dl=e.target.closest('[data-del]');
   if(rv){const c=clips.find(x=>x.id===rv.dataset.rv);c.reviewed=rv.checked;save(c);renderAll()}
   if(tr)enqueue(tr.dataset.tr);
+  const fx=e.target.closest('[data-fx]');if(fx)fix(fx.dataset.fx);
   if(dl){pend=dl.dataset.del;$('cfP').textContent='سيُحذف المقطع ونصه من هذا المتصفح نهائياً.';$('cf').showModal()}
 });
 $('cfNo').onclick=()=>$('cf').close();
@@ -272,12 +298,12 @@ $('cfOk').onclick=async()=>{$('cf').close();await tx('readwrite',o=>o.delete(pen
 
 /* export / import */
 const ext=(m,n)=>{const e=(n||'').match(/\.(\w{2,4})$/);return e?e[1].toLowerCase():/mp4|m4a|aac/.test(m)?'m4a':/ogg|opus/.test(m)?'ogg':/mpeg|mp3/.test(m)?'mp3':/wav/.test(m)?'wav':'webm'};
-const COLS=['file','transcript','reviewed','auto_transcript','duration_sec','source','original_name','speaker','gender','age','area','created'];
+const COLS=['file','transcript','reviewed','auto_transcript','ai_corrected','duration_sec','source','original_name','speaker','gender','age','area','created'];
 $('zip').onclick=async()=>{
   if(!clips.length){$('zst').textContent='لا توجد مقاطع للتصدير';return}
   $('zst').textContent='جاري التجهيز…';const z=new JSZip(),rows=[],segs=[];
   for(const c of [...clips].sort((a,b)=>a.created-b.created)){const f=`audio/${c.id}.${ext(c.mime,c.name)}`;z.file(f,c.audio);
-    rows.push({file:f,transcript:c.text||'',reviewed:!!c.reviewed,auto_transcript:c.auto||'',duration_sec:c.dur,source:c.source,original_name:c.name||'',speaker:c.spk||'',gender:c.gender||'',age:c.age||'',area:c.area||'',created:new Date(c.created).toISOString()});
+    rows.push({file:f,transcript:c.text||'',reviewed:!!c.reviewed,auto_transcript:c.auto||'',ai_corrected:c.fixed||'',duration_sec:c.dur,source:c.source,original_name:c.name||'',speaker:c.spk||'',gender:c.gender||'',age:c.age||'',area:c.area||'',created:new Date(c.created).toISOString()});
     (c.segments||[]).forEach(s=>segs.push({file:f,start:s.start,end:s.end,text:(s.text||'').trim()}))}
   z.file('metadata.csv','\ufeff'+[COLS.join(','),...rows.map(o=>COLS.map(k=>'"'+String(o[k]).replace(/"/g,'""')+'"').join(','))].join('\r\n'));
   z.file('metadata.jsonl',rows.map(o=>JSON.stringify(o)).join('\n'));
@@ -291,7 +317,7 @@ $('impZip').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
     const sg=(await z.file('segments.jsonl')?.async('string')||'').split('\n').filter(Boolean).map(l=>JSON.parse(l));let n=0;
     for(const o of meta){const id=o.file.split('/').pop().replace(/\.\w+$/,'');if(clips.some(c=>c.id===id))continue;const zf=z.file(o.file);if(!zf)continue;
       const e2=o.file.split('.').pop(),m={m4a:'audio/mp4',ogg:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav'}[e2]||'audio/webm';
-      const c={id,name:o.original_name||'',source:o.source||'upload',audio:new Blob([await zf.async('arraybuffer')],{type:m}),mime:m,dur:+o.duration_sec||0,created:Date.parse(o.created)||Date.now(),text:o.transcript||'',auto:o.auto_transcript||'',segments:sg.filter(s=>s.file===o.file),reviewed:o.reviewed===true||o.reviewed==='true',status:o.auto_transcript?'done':'new',spk:o.speaker,gender:o.gender,age:o.age,area:o.area};
+      const c={id,name:o.original_name||'',source:o.source||'upload',audio:new Blob([await zf.async('arraybuffer')],{type:m}),mime:m,dur:+o.duration_sec||0,created:Date.parse(o.created)||Date.now(),text:o.transcript||'',auto:o.auto_transcript||'',fixed:o.ai_corrected||'',segments:sg.filter(s=>s.file===o.file),reviewed:o.reviewed===true||o.reviewed==='true',status:o.auto_transcript?'done':'new',spk:o.speaker,gender:o.gender,age:o.age,area:o.area};
       await save(c);clips.push(c);n++}
     $('zst').textContent=`تم استيراد ${n} مقطع`;renderAll()}catch(err){$('zst').textContent='تعذر قراءة الملف'}};
 
@@ -304,8 +330,8 @@ const when=c=>new Date(c.created).toLocaleString('ar-KW',{dateStyle:'medium',tim
 $('xlsx').onclick=()=>{
   if(!clips.length){$('zst').textContent='لا توجد مقاطع للتصدير';return}
   if(!window.XLSX){$('zst').textContent='تعذر تحميل مكتبة Excel، حدّثي الصفحة';return}
-  const rows=sorted().map((c,i)=>({'رقم':i+1,'التاريخ':when(c),'المدة (ثانية)':c.dur,'النص':c.text||'','مراجَع':c.reviewed?'نعم':'لا','النص التلقائي':c.auto||'','المصدر':c.source==='upload'?(c.name||'ملف'):'تسجيل','المتحدث':c.spk||'','الجنس':c.gender==='female'?'أنثى':c.gender==='male'?'ذكر':'','العمر':c.age||'','المنطقة':c.area||''}));
-  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:6},{wch:20},{wch:12},{wch:70},{wch:8},{wch:70},{wch:16},{wch:12},{wch:8},{wch:10},{wch:14}];
+  const rows=sorted().map((c,i)=>({'رقم':i+1,'التاريخ':when(c),'المدة (ثانية)':c.dur,'النص':c.text||'','مراجَع':c.reviewed?'نعم':'لا','النص التلقائي':c.auto||'','تصحيح الذكاء الاصطناعي':c.fixed||'','المصدر':c.source==='upload'?(c.name||'ملف'):'تسجيل','المتحدث':c.spk||'','الجنس':c.gender==='female'?'أنثى':c.gender==='male'?'ذكر':'','العمر':c.age||'','المنطقة':c.area||''}));
+  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:6},{wch:20},{wch:12},{wch:70},{wch:8},{wch:70},{wch:70},{wch:16},{wch:12},{wch:8},{wch:10},{wch:14}];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'النصوص');wb.Workbook={Views:[{RTL:true}]};
   XLSX.writeFile(wb,`kuwaiti-voice-${stamp()}.xlsx`);$('zst').textContent='تم تنزيل ملف Excel';
 };
@@ -343,7 +369,7 @@ document.getElementById('gf').addEventListener('submit',async e=>{
   e.preventDefault();const m=document.getElementById('gm');m.textContent='جاري التحقق…';
   try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('gp').value.trim()),'PBKDF2',false,['deriveBits']);
     const h=hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:200000},k,256));
-    if(h===HASH){try{localStorage.setItem('kw-unlock',HASH)}catch(e){}document.documentElement.classList.remove('locked');document.getElementById('gp').value=''}
+    if(h===HASH){try{localStorage.setItem('kw-unlock',HASH);localStorage.setItem('kw-pass',document.getElementById('gp').value.trim())}catch(e){}document.documentElement.classList.remove('locked');document.getElementById('gp').value=''}
     else m.textContent='كلمة المرور غير صحيحة';}catch(err){m.textContent='تعذر التحقق في هذا المتصفح'}
 });
 }
