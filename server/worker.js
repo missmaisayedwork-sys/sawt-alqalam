@@ -3,7 +3,7 @@
 // Secrets (set in Cloudflare, never here): PPLX_KEY, APP_PASSWORD, GROQ_KEY. Optional vars: MODEL, API_URL (e.g. https://api.perplexity.ai/chat/completions with MODEL=sonar).
 const O='https://missmaisayedwork-sys.github.io';
 const API='https://api.perplexity.ai/orchestrator/v1/chat/completions';
-const SYS='You proofread Arabic text auto-transcribed from Kuwaiti dialect speech. Fix spelling, punctuation and split joined words. Restore common Kuwaiti spellings of words the transcriber wrote in MSA or misheard (e.g. shlon, wayed, halhin, abi, laish, shino, bacher). Keep it in Kuwaiti dialect: do not translate to MSA, do not add or remove ideas, do not explain. Reply with the corrected Arabic text only.';
+const SYS='You proofread Arabic text auto-transcribed from speech (MSA or any Arabic dialect). Fix spelling, punctuation and split joined words. Keep the original dialect and write dialect words in their common spelling: do not convert to MSA, do not translate, do not add or remove ideas, do not explain. Reply with the corrected Arabic text only.';
 const DS='Identify the Arabic dialect of this text transcribed from speech. Reply with exactly one English word from: Kuwaiti, Saudi, Emirati, Qatari, Bahraini, Omani, Iraqi, Egyptian, Levantine, Sudanese, Yemeni, Maghrebi, Gulf, MSA, Mixed.';
 const H={'Access-Control-Allow-Origin':O,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, X-App-Pass, X-Ext'};
 const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...H,'Content-Type':'application/json'}});
@@ -27,7 +27,7 @@ async function asr(q,env){
 if(!env.GROQ_KEY)return J({error:'server missing GROQ_KEY'},500);
 const b=await q.blob();if(!b.size||b.size>25e6)return J({error:'file empty or over 25MB'},400);
 const x=(q.headers.get('X-Ext')||'webm').replace(/[^a-z0-9]/g,'');
-const f=new FormData();f.append('file',b,'audio.'+x);f.append('model',env.ASR_MODEL||'whisper-large-v3');f.append('language','ar');f.append('response_format','verbose_json');f.append('temperature','0');f.append('prompt',env.ASR_PROMPT||'لهجة كويتية');
+const f=new FormData();f.append('file',b,'audio.'+x);f.append('model',env.ASR_MODEL||'whisper-large-v3');f.append('language','ar');f.append('response_format','verbose_json');f.append('temperature','0');if(env.ASR_PROMPT)f.append('prompt',env.ASR_PROMPT);
 const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+env.GROQ_KEY},body:f});
 const d=await r.json().catch(()=>({}));
 if(!r.ok)return J({error:(d.error&&d.error.message)||('Groq error '+r.status)},502);

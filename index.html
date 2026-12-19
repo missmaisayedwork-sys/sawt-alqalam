@@ -10,8 +10,8 @@
 <link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="صوت الكويت">
-<title>صوت الكويت: جمع اللهجة وتفريغها</title>
+<meta name="apple-mobile-web-app-title" content="صوت القلم">
+<title>صوت القلم: تسجيل الكلام العربي وتفريغه</title>
 <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d1418);--ink:light-dark(#14212b,#e8eef2);--mut:light-dark(#5b6b76,#9fb0bb);--sea:light-dark(#0a3d62,#0f4c78);--sand:light-dark(#f3ece0,#1a2328);--line:light-dark(#dfd6c6,#2b3840);--red:#ce1126;--green:#007a3d;--card:light-dark(#fff,#121c21)}
@@ -63,9 +63,9 @@ html.locked body>*:not(#gate){display:none!important}
 <script>try{if(localStorage.getItem('kw-unlock')!=='0828d7b468c6d93373d8c8dea4ff930f90c1ffd2c3f93b2925f1990ac694ba5b')document.documentElement.classList.add('locked')}catch(e){document.documentElement.classList.add('locked')}</script>
 </head>
 <body>
-<div id="gate"><form id="gf"><h1>صوت الكويت</h1><p class="note">نسخة تجريبية خاصة. أدخلي كلمة المرور.</p><label for="gp">كلمة المرور</label><input id="gp" type="password" autocomplete="current-password" required><div class="acts"><button class="pri" type="submit">دخول</button></div><p class="note" id="gm" role="status"></p></form></div>
+<div id="gate"><form id="gf"><h1>صوت القلم</h1><p class="note">نسخة تجريبية خاصة. أدخلي كلمة المرور.</p><label for="gp">كلمة المرور</label><input id="gp" type="password" autocomplete="current-password" required><div class="acts"><button class="pri" type="submit">دخول</button></div><p class="note" id="gm" role="status"></p></form></div>
 <header><div class="wrap">
- <div><h1>صوت الكويت</h1><p>سجّلي أو ارفعي كلاماً باللهجة الكويتية، ويتفرّغ إلى نص تلقائياً.</p></div>
+ <div><h1>صوت القلم</h1><p>سجّلي أو ارفعي كلاماً باللغة العربية، بالفصحى أو بأي لهجة، ويتفرّغ إلى نص تلقائياً.</p></div>
  <button id="inst" hidden style="background:#fff;color:#0a3d62;border:0">تثبيت التطبيق</button><div class="stats"><div><b id="nRec">0</b><span>مقطع</span></div><div><b id="nMin">0</b><span>دقيقة صوت</span></div><div><b id="nRev">0</b><span>نص مراجَع</span></div></div>
 </div></header>
 
@@ -123,7 +123,7 @@ html.locked body>*:not(#gate){display:none!important}
  </select>
  <label class="chk"><input type="checkbox" id="auto" checked> تفريغ تلقائي لكل مقطع جديد</label>
  <h2 style="margin-top:22px">تصحيح الكتابة بالذكاء الاصطناعي</h2>
- <p class="note">بعد التفريغ، يرسل النص (بدون الصوت) إلى خادمك الخاص ليصحح الإملاء ويعيد الكلمات لكتابتها الكويتية، مع الاحتفاظ بالنص الأصلي. يستخدم رصيد Perplexity API.</p>
+ <p class="note">بعد التفريغ، يرسل النص (بدون الصوت) إلى خادمك الخاص ليصحح الإملاء ويكتب الكلمات بطريقة لهجتها، مع الاحتفاظ بالنص الأصلي. يستخدم رصيد Perplexity API.</p>
  <label for="fixUrl">رابط خادم التصحيح</label><input id="fixUrl" dir="ltr" value="https://kuwaiti-fix.missmaisayedwork.workers.dev">
  <label class="chk"><input type="checkbox" id="autoFix" checked> تصحيح تلقائي بعد كل تفريغ</label>
  <label class="chk"><input type="checkbox" id="autoDia" checked> التعرف التلقائي على اللهجة (كويتية، سعودية، مصرية…) بعد كل تفريغ</label>
@@ -171,7 +171,7 @@ if(MOBILE){const o=document.getElementById('optL');o.disabled=true;o.textContent
 SET.forEach(i=>$(i).addEventListener('change',()=>{try{localStorage.setItem('kw-set',JSON.stringify(getSet()))}catch(e){}if(i==='model'){worker?.terminate();worker=null;ready=false;mstat('سيُحمّل النموذج الجديد عند التفريغ القادم.')}}));
 
 /* topics */
-const TOPICS=['احكي عن يومك من الصبح لين الحين','وصفي أكلة كويتية تحبينها وطريقة طبخها','احكي ذكرى من أيام المدرسة','شلون كانت الكويت أيام زمان؟','احكي عن رحلة سافرتيها','وش تسوين بالويكند عادة؟','وصفي بيتكم أو فريجكم','احكي قصة صارت لك في السوق','عطينا نصيحة لواحد جديد بالكويت','احكي عن رمضان والعيد عندكم'];
+const TOPICS=['احكي عن يومك من الصبح لين الحين','وصفي أكلة تحبينها وطريقة طبخها','احكي ذكرى من أيام المدرسة','احكي عن مدينتك أيام زمان','احكي عن رحلة سافرتيها','شنو تسوين بالويكند عادة؟','وصفي بيتكم أو حيّكم','احكي قصة صارت لك في السوق','عطينا نصيحة لواحد جديد في بلدك','احكي عن رمضان والعيد عندكم'];
 let ti=Math.floor(Math.random()*TOPICS.length);const showT=()=>$('topic').textContent=TOPICS[ti%TOPICS.length];showT();$('nextT').onclick=()=>{ti++;showT()};
 
 /* repetition cleanup: Whisper sometimes loops on music/silence */
@@ -381,7 +381,7 @@ $('zip').onclick=async()=>{
   z.file('metadata.jsonl',rows.map(o=>JSON.stringify(o)).join('\n'));
   z.file('segments.jsonl',segs.map(o=>JSON.stringify(o)).join('\n'));
   const b=await z.generateAsync({type:'blob'}),d=new Date(),a=document.createElement('a');
-  a.href=URL.createObjectURL(b);a.download=`kuwaiti-voice-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.zip`;document.body.append(a);a.click();a.remove();$('zst').textContent='تم التنزيل';
+  a.href=URL.createObjectURL(b);a.download=`sawt-alqalam-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.zip`;document.body.append(a);a.click();a.remove();$('zst').textContent='تم التنزيل';
 };
 $('impBtn').onclick=()=>$('impZip').click();
 $('impZip').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('zst').textContent='جاري الاستيراد…';
@@ -425,20 +425,20 @@ $('xlsx').onclick=()=>{
   const full=list.map((c,i)=>({'رقم المقطع':i+1,'عنوان الموضوع':c.topic||'','اللهجة':c.dialect||'','المدة':mmss(c.dur),'النص الكامل':c.text||'','النص التلقائي':c.auto||'','تصحيح الذكاء الاصطناعي':c.fixed||'','مراجَع':c.reviewed?'نعم':'لا','المصدر':c.source==='upload'?(c.name||'ملف'):'تسجيل','التاريخ':when(c)}));
   const ws2=XLSX.utils.json_to_sheet(full);ws2['!cols']=[{wch:8},{wch:24},{wch:7},{wch:80},{wch:80},{wch:80},{wch:8},{wch:16},{wch:20}];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'كل دقيقة في صف');XLSX.utils.book_append_sheet(wb,ws2,'المقاطع كاملة');wb.Workbook={Views:[{RTL:true}]};
-  XLSX.writeFile(wb,`kuwaiti-voice-${stamp()}.xlsx`);$('zst').textContent=`تم تنزيل ملف Excel (${list.length} مقطع)`;
+  XLSX.writeFile(wb,`sawt-alqalam-${stamp()}.xlsx`);$('zst').textContent=`تم تنزيل ملف Excel (${list.length} مقطع)`;
 };
 const xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
 const para=(t,{sz=28,b=false,color=''}={})=>`<w:p><w:pPr><w:bidi/><w:spacing w:after="120"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${b?'<w:b/><w:bCs/>':''}${color?`<w:color w:val="${color}"/>`:''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/><w:rtl/><w:lang w:bidi="ar-KW"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r></w:p>`;
 $('docx').onclick=async()=>{
   const list=sorted();if(!list.length){$('zst').textContent='لا توجد مقاطع للتصدير';return}
-  let body=para('صوت الكويت: نصوص التسجيلات',{sz:40,b:true,color:'0A3D62'})+para(`عدد المقاطع: ${list.length} · تاريخ التصدير: ${stamp()}`,{sz:22,color:'5B6B76'});
+  let body=para('صوت القلم: نصوص التسجيلات',{sz:40,b:true,color:'0A3D62'})+para(`عدد المقاطع: ${list.length} · تاريخ التصدير: ${stamp()}`,{sz:22,color:'5B6B76'});
   list.forEach((c,i)=>{body+=para(`${i+1}. ${c.topic?c.topic+' · ':''}${c.dialect?'اللهجة: '+c.dialect+' · ':''}${when(c)} · ${fmt(c.dur||0)}${c.reviewed?' · مراجَع':''}${c.spk?' · '+c.spk:''}`,{sz:22,b:true,color:'0A3D62'});
     (c.text||'(لا يوجد نص بعد)').split('\n').forEach(l=>body+=para(l))});
   const z=new JSZip();
   z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
   z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
   z.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>`);
-  dl(await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}),`kuwaiti-voice-${stamp()}.docx`);$('zst').textContent='تم تنزيل ملف Word';
+  dl(await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}),`sawt-alqalam-${stamp()}.docx`);$('zst').textContent='تم تنزيل ملف Word';
 };
 
 /* install (PWA) */
