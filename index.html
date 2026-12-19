@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>صوت الكويت: جمع اللهجة وتفريغها</title>
 <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -47,9 +48,15 @@ audio{width:100%}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.tools input{flex:1 1 200px}.tools select{flex:0 1 180px}
 .chk{display:flex;gap:6px;align-items:center;font-size:14px}.chk input{width:22px;min-height:22px}
 dialog{border:0;border-radius:10px;padding:20px;background:var(--card);color:var(--ink);max-width:min(92vw,520px)}dialog::backdrop{background:#0008}
+html.locked body>*:not(#gate){display:none!important}
+#gate{display:none}html.locked #gate{display:grid;min-height:100vh;place-items:center;background:var(--sea);padding:16px}
+#gate form{background:var(--card);padding:28px 22px;border-radius:10px;width:min(100%,380px);border-top:6px solid var(--green)}
+#gate h1{color:var(--sea);font-size:32px;margin-bottom:6px}
 </style>
+<script>try{if(localStorage.getItem('kw-unlock')!=='0828d7b468c6d93373d8c8dea4ff930f90c1ffd2c3f93b2925f1990ac694ba5b')document.documentElement.classList.add('locked')}catch(e){document.documentElement.classList.add('locked')}</script>
 </head>
 <body>
+<div id="gate"><form id="gf"><h1>صوت الكويت</h1><p class="note">نسخة تجريبية خاصة. أدخلي كلمة المرور.</p><label for="gp">كلمة المرور</label><input id="gp" type="password" autocomplete="current-password" required><div class="acts"><button class="pri" type="submit">دخول</button></div><p class="note" id="gm" role="status"></p></form></div>
 <header><div class="wrap">
  <div><h1>صوت الكويت</h1><p>سجّلي أو ارفعي كلاماً باللهجة الكويتية، ويتفرّغ إلى نص تلقائياً.</p></div>
  <div class="stats"><div><b id="nRec">0</b><span>مقطع</span></div><div><b id="nMin">0</b><span>دقيقة صوت</span></div><div><b id="nRev">0</b><span>نص مراجَع</span></div></div>
@@ -325,6 +332,20 @@ document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-tab]')
   try{navigator.storage?.persist?.()}catch(e){}
   renderAll();next();
 })();
+}
+</script>
+<script>
+{
+const SALT='c4f172a31d55b337756405943603e978',HASH='0828d7b468c6d93373d8c8dea4ff930f90c1ffd2c3f93b2925f1990ac694ba5b';
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const salt=new Uint8Array(SALT.match(/../g).map(h=>parseInt(h,16)));
+document.getElementById('gf').addEventListener('submit',async e=>{
+  e.preventDefault();const m=document.getElementById('gm');m.textContent='جاري التحقق…';
+  try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('gp').value.trim()),'PBKDF2',false,['deriveBits']);
+    const h=hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:200000},k,256));
+    if(h===HASH){try{localStorage.setItem('kw-unlock',HASH)}catch(e){}document.documentElement.classList.remove('locked');document.getElementById('gp').value=''}
+    else m.textContent='كلمة المرور غير صحيحة';}catch(err){m.textContent='تعذر التحقق في هذا المتصفح'}
+});
 }
 </script>
 </body>
