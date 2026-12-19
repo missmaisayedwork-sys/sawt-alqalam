@@ -70,6 +70,11 @@ dialog{border:0;border-radius:10px;padding:20px;background:var(--card);color:var
   <div id="timer">0:00</div>
   <p class="note" id="rst" role="status">تكلمي بشكل طبيعي. عند الإيقاف يُحفظ المقطع ويبدأ تفريغه.</p>
  </div>
+ <div class="box" style="margin-top:14px">
+  <h2>تسجيل صوت من يوتيوب أو أي موقع</h2>
+  <p class="note">افتحي المقطع في تبويب آخر، ثم اضغطي الزر هنا واختاري ذلك التبويب، وفعّلي «مشاركة صوت التبويب» ثم «مشاركة». شغّلي المقطع، وارجعي هنا واضغطي «إيقاف» لما يخلص. يعمل في Chrome وEdge على الكمبيوتر. لو المقطع موجود كملف على جهازك، استخدمي «رفع ملفات» أسهل.</p>
+  <div class="acts"><button class="pri" id="tabBtn">تسجيل صوت تبويب</button></div>
+ </div>
 </section>
 
 <section class="panel" id="p-up" hidden>
@@ -193,21 +198,32 @@ async function addClip(blob,name,source){
 
 /* recording */
 let mr=null,stream=null,chunks=[],t0=0,tick=null,raf=0,ac=null;
-async function start(){
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){$('rst').textContent='لم يُسمح باستخدام الميكروفون. اسمحي للموقع من إعدادات المتصفح.';return}
+let full=null;
+async function start(tab){
+  if(tab){
+    if(!navigator.mediaDevices?.getDisplayMedia){$('rst').textContent='هذا المتصفح لا يدعم تسجيل صوت التبويب. استخدمي Chrome أو Edge على الكمبيوتر.';return}
+    try{full=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',selfBrowserSurface:'exclude'})}catch(e){$('rst').textContent='تم إلغاء اختيار التبويب.';return}
+    const at=full.getAudioTracks();
+    if(!at.length){full.getTracks().forEach(t=>t.stop());$('rst').textContent='ما وصلني صوت. أعيدي المحاولة وفعّلي خيار «مشاركة صوت التبويب» (Share tab audio) قبل الضغط على مشاركة.';return}
+    stream=new MediaStream(at);full.getVideoTracks().forEach(t=>t.onended=()=>stop());at[0].onended=()=>stop();
+  }else{
+    full=null;
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}catch(e){$('rst').textContent='لم يُسمح باستخدام الميكروفون. اسمحي للموقع من إعدادات المتصفح.';return}
+  }
   const mime=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(m=>MediaRecorder.isTypeSupported(m))||'';
   mr=new MediaRecorder(stream,mime?{mimeType:mime}:{});chunks=[];
   mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-  mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());cancelAnimationFrame(raf);$('lvl').style.width='0';
+  mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());full?.getTracks().forEach(t=>t.stop());full=null;cancelAnimationFrame(raf);$('lvl').style.width='0';
     const b=new Blob(chunks,{type:mr.mimeType||mime||'audio/webm'});if(Date.now()-t0<800){$('rst').textContent='التسجيل قصير جداً';return}
     await addClip(b,'','record');$('rst').textContent='تم حفظ المقطع'+($('auto').checked?' وبدأ تفريغه. شوفيه في «المقاطع والنصوص».':'.')};
-  mr.start(1000);t0=Date.now();$('recBtn').classList.add('on');$('recBtn').textContent='إيقاف';
+  mr.start(1000);t0=Date.now();$('recBtn').classList.add('on');$('recBtn').textContent='إيقاف';$('tabBtn').disabled=true;$('rst').textContent=tab?'يتم تسجيل صوت التبويب الآن. شغّلي المقطع، واضغطي «إيقاف» لما يخلص.':'يتم التسجيل…';
   tick=setInterval(()=>$('timer').textContent=fmt((Date.now()-t0)/1000),250);
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const an=ac.createAnalyser();ac.createMediaStreamSource(stream).connect(an);const d=new Uint8Array(an.fftSize);
     const loop=()=>{an.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));$('lvl').style.width=Math.min(100,m*1.2)+'%';raf=requestAnimationFrame(loop)};loop()}catch(e){}
 }
-function stop(){if(mr?.state==='recording')mr.stop();clearInterval(tick);$('recBtn').classList.remove('on');$('recBtn').textContent='ابدأ'}
+function stop(){if(mr?.state==='recording')mr.stop();clearInterval(tick);$('recBtn').classList.remove('on');$('recBtn').textContent='ابدأ';$('tabBtn').disabled=false}
 $('recBtn').onclick=()=>{if(!window.MediaRecorder){$('rst').textContent='هذا المتصفح لا يدعم التسجيل.';return}mr?.state==='recording'?stop():start()};
+$('tabBtn').onclick=()=>{if(!window.MediaRecorder){$('rst').textContent='هذا المتصفح لا يدعم التسجيل.';return}start(true)};
 
 /* upload */
 async function handleFiles(list){const fs=[...list];let n=0;for(const f of fs){$('ust').textContent=`جاري إضافة ${++n} من ${fs.length}…`;await addClip(f,f.name,'upload')}$('ust').textContent=`تمت إضافة ${fs.length} ملف`+($('auto').checked?' وبدأ تفريغها.':'.')}
